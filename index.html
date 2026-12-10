@@ -29,13 +29,12 @@ input::placeholder,textarea::placeholder{color:#FFFFFF !important;opacity:1 !imp
 .pin-box{background:var(--pink);border:3px solid var(--em);border-radius:20px;padding:32px;width:420px;max-width:92vw;text-align:center;color:#000000;box-shadow:0 0 36px rgba(0,229,214,.45)}
 </style>
 
-
 <div class="w">
   <header>
-    <div>
-      <h1>[NKPST] Shin Sung Yi</h1>
-      <div style="color:#FFFFFF;font-size:15px;font-weight:700">Sacred Voice &amp; Vector Reverb Architect | ⓒ &amp; ⓟ 2026-Present SAEBYUK</div>
-    </div>
+    <div style="display:inline-flex;flex-direction:column;align-items:stretch">
+          <h1 style="letter-spacing:3.6px !important;margin:0 !important">[NKPST] Shin Sung Yi</h1>
+      <div style="color:#FFFFFF !important;font-family:'Calibri','Segoe UI',sans-serif !important;font-size:14.2px !important;font-weight:400 !important;letter-spacing:0px !important;margin-top:4px !important">Sacred Voice &amp; Vector Reverb Architect | ⓒ &amp; ⓟ 2026-Present SAEBYUK</div>
+
     <div class="rw">
       <span id="sysStatus" style="background:var(--box);color:var(--em);border:2px solid var(--em);border-radius:10px;padding:8px 14px;font-size:15px">444Hz / 528Hz Dual-Mono Ready</span>
       <button class="btn-dark" onclick="el('pinLock').style.display='flex'">🔒 Lock</button>
@@ -929,6 +928,184 @@ window.addEventListener("load", function(){
   };
 });
 </script>
+<link href="https://googleapis.com" rel="stylesheet">
+<script>
+window.addEventListener("load", function(){
+  /* 1. 폰트(Orbitron / Calibri) & 상단 타이틀·카피라이터 광학 커닝 정렬 */
+  document.head.insertAdjacentHTML("beforeend", `<style>
+    .st { font-family: 'Orbitron', sans-serif !important; letter-spacing: 0.6px !important; }
+    header h1 { font-family: 'Orbitron', sans-serif !important; letter-spacing: 2.8px !important; display: inline-block !important; }
+    header .h-left > div, header > div:first-child { display: inline-flex !important; flex-direction: column !important; align-items: stretch !important; }
+    .saebyuk-copy { font-family: 'Calibri', 'Segoe UI', sans-serif !important; font-size: 16.5px !important; letter-spacing: 0.4px !important; text-align: justify !important; text-align-last: justify !important; width: 100% !important; color: #FFFFFF !important; margin-top: 3px !important; }
+  </style>`);
+
+  const copyDiv = Array.from(document.querySelectorAll("header div")).find(d => d.textContent.includes("SAEBYUK") && d.children.length === 0);
+  if(copyDiv) copyDiv.className = "saebyuk-copy";
+
+  /* 2. 3번 섹션: 타이틀 'Train-Style Stitching' 축약 + '00:00' 단일 타이머 + 'WAV/mp3' 대형 Drag & Drop 팝업 */
+  const sec3 = document.querySelectorAll(".cd")[2];
+  if(sec3){
+    const h3 = sec3.querySelector(".st");
+    if(h3) h3.textContent = "3. Train-Style Stitching";
+    const rw3 = sec3.querySelector(".sh .rw");
+    if(rw3 && !document.getElementById("btnTlWavMp3")){
+      const upBtn = document.createElement("button");
+      upBtn.id = "btnTlWavMp3";
+      upBtn.className = "btn";
+      upBtn.textContent = "📂 WAV/mp3";
+      upBtn.onclick = () => { document.getElementById("tlDropModal").style.display = "flex"; };
+      rw3.prepend(upBtn);
+    }
+    const clk = document.getElementById("tlClock");
+    if(clk) clk.textContent = "00:00";
+  }
+
+  /* 단일 시간 포맷(00:00) 및 WAV/mp3 대형 Drag & Drop 팝업 생성 */
+  const origRenderTl = window.renderTl;
+  window.renderTl = function(){
+    if(origRenderTl) origRenderTl();
+    const clk = document.getElementById("tlClock");
+    if(clk && typeof fmt === "function" && typeof playSec !== "undefined") clk.textContent = fmt(playSec);
+  };
+  if(!document.getElementById("tlDropModal")){
+    const m = document.createElement("div");
+    m.id = "tlDropModal";
+    m.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;display:none;align-items:center;justify-content:center";
+    m.onclick = () => m.style.display = "none";
+    m.innerHTML = `<div onclick="event.stopPropagation()" style="width:680px;max-width:92vw;background:#AE7394;border:3px solid #00E5D6;border-radius:20px;padding:28px;color:#000000;box-shadow:0 0 36px rgba(0,229,214,.6)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h2 class="st" style="margin:0;font-size:20px">📂 Import WAV / mp3 to Stitching Timeline</h2><button class="btn" onclick="document.getElementById('tlDropModal').style.display='none'">✕</button></div>
+      <div onclick="document.getElementById('tlWavInp').click()" ondragover="event.preventDefault()" ondrop="event.preventDefault();if(event.dataTransfer.files.length){importClips(event.dataTransfer.files);document.getElementById('tlDropModal').style.display='none';}" style="border:3px dashed #00E5D6;background:#260B2C;border-radius:16px;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;color:#FFFFFF">
+        <div style="font-size:22px;font-weight:900;color:#FFFFFF">DRAG &amp; DROP YOUR .WAV / .MP3 FILES HERE</div>
+        <div style="font-size:15px;color:#00E5D6;margin-top:8px">(Click or Drop Multiple Clips — Auto 444Hz/528Hz Dual-Mono)</div>
+        <input type="file" id="tlWavInp" accept=".wav,.mp3,.m4a,audio/*" multiple style="display:none" onchange="if(this.files.length){importClips(this.files);document.getElementById('tlDropModal').style.display='none';}"/>
+      </div>
+    </div>`;
+    document.body.appendChild(m);
+  }
+
+  /* 3. 4번 Reverb Editor 정중앙(50%) 위에서 아래까지 쭉 내려오는 중심축(Center Axis) 라인 추가 */
+  if(typeof window.drawCurve === "function"){
+    const origDraw = window.drawCurve;
+    window.drawCurve = function(){
+      origDraw();
+      const c = document.getElementById("vecCanvas");
+      if(!c) return;
+      const g = c.getContext("2d"), midX = c.width * 0.5;
+      g.save();
+      g.strokeStyle = "rgba(210, 215, 225, 0.65)";
+      g.lineWidth = 2;
+      g.setLineDash([5, 5]);
+      g.beginPath(); g.moveTo(midX, 0); g.lineTo(midX, c.height); g.stroke();
+      g.restore();
+    };
+    window.drawCurve();
+  }
+
+  /* 4. K-IDOL 라이브 보컬 체인(Presence EQ + Compressor) & 528Hz 하모닉 레이어 결합 */
+  window.s1Play = async function(){
+    if(typeof clips === "undefined" || !clips.length){
+      const b = document.getElementById("s1RecBadge");
+      if(b) b.textContent = "⚠️ Record a voice take first!";
+      return;
+    }
+    const ctx = getCtx();
+    if(ctx.state === "suspended"){ await ctx.resume(); return; }
+    if(typeof s1Stop === "function") s1Stop();
+
+    const lastClip = clips[clips.length - 1];
+    const src = ctx.createBufferSource();
+    src.buffer = lastClip.buf;
+    const hz = window.activeTuningHz || 444;
+    src.playbackRate.value = 444 / 440;
+
+    /* K-IDOL 보컬 명료도 체인: 120Hz 컷 + 3.2kHz 보컬 프레즌스 +8dB + 다이나믹 컴프레서 + 5.5x 게인 */
+    const hpf = ctx.createBiquadFilter(); hpf.type = "highpass"; hpf.frequency.value = 120;
+    const presence = ctx.createBiquadFilter(); presence.type = "peaking"; presence.frequency.value = 3200; presence.Q.value = 1.2; presence.gain.value = 8.5;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -34; comp.knee.value = 20; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.15;
+    const makeup = ctx.createGain(); makeup.gain.value = 5.5;
+
+    src.connect(hpf); hpf.connect(presence); presence.connect(comp); comp.connect(makeup); makeup.connect(ctx.destination);
+    src.start(0);
+    window.s1CurSrc = src;
+
+    /* 528Hz 모드 선택 시 444Hz 기본 조율 위에 순수 528Hz 하모닉 공명 레이어 동시 출력 */
+    if(hz === 528){
+      const osc = ctx.createOscillator(), oscGain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = 528; oscGain.gain.value = 0.04;
+      osc.connect(oscGain); oscGain.connect(ctx.destination);
+      osc.start(0);
+      window.s1HarmonicOsc = osc;
+    }
+
+    const badge = document.getElementById("s1RecBadge");
+    if(badge) badge.textContent = `🎧 Playing (${hz === 528 ? "444Hz + 528Hz Harmonic Layer" : "444Hz K-Vocal Boost"}): ` + lastClip.name;
+  };
+
+  const origStop2 = window.s1Stop;
+  window.s1Stop = function(){
+    try { if(window.s1HarmonicOsc){ window.s1HarmonicOsc.stop(); window.s1HarmonicOsc = null; } } catch(e){}
+    if(origStop2) origStop2();
+  };
+});
+</script>
+<style>
+.cd .st,h2.st{font-family:'Orbitron',sans-serif !important;font-weight:900 !important;letter-spacing:.6px !important}
+header h1{font-family:'Orbitron',sans-serif !important;letter-spacing:2.4px !important}
+</style>
+<script>
+(function(){
+  const lk=document.createElement("link");lk.rel="stylesheet";
+  lk.href="https://fonts.googleapis."+"com/css2?family=Orbitron:wght@700;900&display=swap";
+  document.head.appendChild(lk);
+  const c=Array.from(document.querySelectorAll("header div")).find(d=>d.textContent.includes("SAEBYUK")&&!d.children.length);
+  if(c){
+    c.style.setProperty("font-family","'Calibri','Segoe UI',sans-serif","important");
+    c.style.setProperty("font-weight","400","important");
+    c.style.setProperty("font-size","13.8px","important");
+    c.style.setProperty("letter-spacing","0.1px","important");
+    c.style.setProperty("display","block","important");
+  }
+  const s=document.getElementById("vecScroller");
+  if(s&&!document.getElementById("vecMidAxis")){
+    const l=document.createElement("div");l.id="vecMidAxis";
+    l.style.cssText="position:absolute;top:0;bottom:0;left:50%;width:2px;background:rgba(0,229,214,0.45);pointer-events:none;z-index:5";
+    s.appendChild(l);
+  }
+})();
+</script>
+<script>
+(function(){
+  const c=Array.from(document.querySelectorAll("header div")).find(d=>d.textContent.includes("SAEBYUK")&&!d.children.length);
+  if(c){c.style.setProperty("font-size","13.55px","important");c.style.setProperty("letter-spacing","0px","important");}
+  const h1Sub=document.querySelector(".cd .st");
+  if(h1Sub&&h1Sub.textContent.includes("444Hz Import"))h1Sub.textContent="1. Single-Earbud Isolation (H87 / YT18) · Dual-Mono";
+})();
+</script>
+  
+  <style>html body header h1{letter-spacing:3.6px !important}html body header>div:first-child>div{font-family:'Calibri','Segoe UI',sans-serif !important;font-weight:400 !important;font-size:14.2px !important;letter-spacing:0px !important}</style>
+
+  <script>
+(function(){
+  window.solfeggioEnabled=true;
+  const topRw=document.querySelector("header .rw");
+  if(topRw&&!document.getElementById("solfToggleWrap")){
+    const b=document.createElement("div");b.id="solfToggleWrap";
+    b.style.cssText="display:inline-flex;border:2px solid #f29eff;border-radius:12px;overflow:hidden;background:#260B2C;box-shadow:0 4px 12px rgba(203,0,250,.45)";
+    b.innerHTML=`<button id="btnSolfYes" onclick="setSolfeggioMode(true)" style="padding:8px 14px;font-size:14px;font-weight:900;border:none;cursor:pointer;background:linear-gradient(145deg,#e042ff,#9e00c4);color:#FFF">Solfeggio Shift</button><button id="btnSolfNo" onclick="setSolfeggioMode(false)" style="padding:8px 14px;font-size:14px;font-weight:900;border:none;cursor:pointer;background:#1b0720;color:#FFF">Original</button>`;
+    topRw.prepend(b);
+  }
+  window.setSolfeggioMode=function(yes,auto){window.solfeggioEnabled=yes;const y=document.getElementById("btnSolfYes"),n=document.getElementById("btnSolfNo");if(!y||!n)return;y.style.background=yes?"linear-gradient(145deg,#e042ff,#9e00c4)":"#1b0720";y.style.color="#FFF";n.style.background=yes?"#1b0720":"linear-gradient(145deg,#29f5e7,#00b8ac)";n.style.color=yes?"#FFF":"#000";const g=document.getElementById("s1RecBadge");if(g&&auto)g.textContent="🛡️ Existing Frequency Detected → Auto-Switched to Original";};
+  const oi=window.importClips;window.importClips=async function(f){if(Array.from(f||[]).some(x=>/444|528|432|solfeggio|hz|yaksori/i.test(x.name)))window.setSolfeggioMode(false,true);if(oi)await oi(f);};
+})();
+</script>
+<style>header{flex-wrap:nowrap !important}header .rw{flex-wrap:nowrap !important;gap:8px !important;margin-left:auto !important}#solfToggleWrap button,#hzToggleWrap button{padding:7px 11px !important;font-size:13px !important;white-space:nowrap !important}</style>
+
+  <style>header{display:flex !important;justify-content:space-between !important;align-items:center !important}header .rw{display:flex !important;flex-direction:column !important;align-items:flex-end !important;gap:6px !important;margin-left:auto !important}</style>
+  
+  <style>header{position:relative !important;width:100% !important;min-height:84px !important}header .rw{position:absolute !important;right:0 !important;top:2px !important;display:flex !important;flex-direction:column !important;align-items:flex-end !important;gap:6px !important}</style>
+<style>header .rw{flex-direction:row !important;align-items:center !important;gap:8px !important;top:14px !important}</style>
+
+<style>header .rw{top:28px !important}</style>
 
 <script>
   const el=id=>document.getElementById(id);
@@ -1168,3 +1345,4 @@ if(cv){cv.height=276;drawCurve();}window.addEventListener("keydown",e=>{if(!["IN
   renderTl();
 })();
 </script>
+
