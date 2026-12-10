@@ -315,4 +315,68 @@ document.head.insertAdjacentHTML("beforeend",`<style>#vecScroller,#vecCanvas{hei
 if(cv){cv.height=276;drawCurve();}window.addEventListener("keydown",e=>{if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();cancelLastAction();}});
 
  document.querySelectorAll("#vecScroller").forEach(s=>s.parentElement.querySelectorAll("button").forEach(b=>b.style.height="276px"));
+(function(){
+  /* 1. 그래프 중앙에서 솟아오르던 왕기둥 Crossfade 버튼 영구 제거 */
+  if(el("revXfHoverBtn")) el("revXfHoverBtn").remove();
+  document.head.insertAdjacentHTML("beforeend",`<style>#revXfHoverBtn{display:none !important}.xf-sq{position:absolute;right:-14px;top:50%;transform:translateY(-50%);z-index:15;width:28px;height:28px;border-radius:7px;background:linear-gradient(145deg,#29f5e7,#00b8ac);color:#000000 !important;border:2px solid #FFFFFF;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 12px rgba(0,229,214,.85);padding:0;line-height:1}</style>`);
+
+  /* 2. WAV 음원 박스 경계선 작은 정사각형(⇄) + 위아래 화살표(▲/▼) & 타이핑 팝업 */
+  renderTl = function(){
+    const box = el("tlBox"); if(!box) return;
+    box.querySelectorAll(".clip").forEach(n => n.remove());
+    clips.forEach((c, i) => {
+      const d = document.createElement("div");
+      d.className = "clip" + (i === selClip ? " sel" : "");
+      d.style.width = Math.max(76, c.dur * pxPerSec) + "px";
+      d.style.background = RAINBOW[i % 7];
+      d.innerHTML = `<div style="font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i+1}. ${c.name}</div><div style="font-size:12px;font-weight:800;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:6px;width:fit-content">${c.dur.toFixed(1)}s</div>`;
+      d.onclick = e => { e.stopPropagation(); selClip = i; renderTl(); };
+      if(i < clips.length - 1){
+        const sq = document.createElement("button");
+        sq.className = "xf-sq";
+        sq.textContent = "⇄";
+        sq.title = `Crossfade Seam (${c.xf.toFixed(1)}s)`;
+        sq.onclick = e => { e.stopPropagation(); openClipXfPopup(i); };
+        d.appendChild(sq);
+      }
+      box.appendChild(d);
+    });
+    el("tlClock").textContent = `${fmt(playSec)} / ${fmt(totDur())}`;
+  };
+
+  window.openClipXfPopup = function(idx){
+    xfIdx = idx;
+    const curVal = clips[idx] ? clips[idx].xf : 1.5;
+    let m = el("clipXfPopup");
+    if(!m){
+      m = document.createElement("div"); m.id = "clipXfPopup";
+      m.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:999;display:flex;align-items:center;justify-content:center";
+      m.onclick = () => m.style.display = "none";
+      m.innerHTML = `<div onclick="event.stopPropagation()" style="background:#AE7394;border:3px solid #00E5D6;border-radius:18px;padding:24px 28px;width:390px;max-width:92vw;text-align:center;color:#000000;box-shadow:0 0 32px rgba(0,229,214,.65)">
+        <div style="font-size:20px;font-weight:900;margin-bottom:14px">⇄ Crossfade Duration (sec)</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px">
+          <input type="number" id="clipXfInp" step="0.1" min="0" max="10" oninput="applyClipXf(this.value)" style="width:130px;text-align:center;font-size:22px;font-weight:900"/>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <button class="btn" style="min-height:28px;padding:2px 12px;font-size:14px" onclick="stepClipXf(0.1)">▲</button>
+            <button class="btn" style="min-height:28px;padding:2px 12px;font-size:14px" onclick="stepClipXf(-0.1)">▼</button>
+          </div>
+        </div>
+        <button class="btn" style="width:100%" onclick="el('clipXfPopup').style.display='none'">Done</button>
+      </div>`;
+      document.body.appendChild(m);
+    }
+    el("clipXfInp").value = curVal.toFixed(1);
+    m.style.display = "flex";
+  };
+  window.applyClipXf = v => {
+    const val = Math.max(0, Math.min(10, parseFloat(v) || 0));
+    if(xfIdx >= 0 && clips[xfIdx]){ clips[xfIdx].xf = val; renderTl(); }
+  };
+  window.stepClipXf = d => {
+    const next = Math.max(0, Math.min(10, (parseFloat(el("clipXfInp").value) || 0) + d));
+    el("clipXfInp").value = next.toFixed(1);
+    applyClipXf(next);
+  };
+  renderTl();
+})();
 </script>
