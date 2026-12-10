@@ -1,0 +1,318 @@
+<style>
+:root{--bg:#000000;--pink:#AE7394;--em:#00E5D6;--box:#260B2C;--bd:rgba(0,229,214,0.85)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;font-size:18px;font-weight:700}
+.w{max-width:1480px;margin:0 auto;padding:18px 28px 60px}
+.btn{background:linear-gradient(145deg,#29f5e7,#00b8ac);color:#000000 !important;border:2px solid #9efcf5;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:900;cursor:pointer;text-shadow:0 0 1px rgba(0,0,0,.85);box-shadow:inset 0 2px 3px rgba(255,255,255,.7),inset 0 -3px 5px rgba(0,0,0,.45),0 4px 12px rgba(0,229,214,.38);min-height:48px}
+.btn:active{transform:translateY(1px)}
+.btn-dark{background:linear-gradient(145deg,#36113e,#1b0720);color:var(--em) !important;border:2px solid var(--em);border-radius:12px;padding:10px 18px;font-size:16px;font-weight:900;cursor:pointer;min-height:48px}
+.btn-rec{background:linear-gradient(145deg,#ff4d6d,#c9184a);color:#FFFFFF !important;border:2px solid #ffb3c1;border-radius:14px;padding:12px 24px;font-size:18px;font-weight:900;cursor:pointer;min-height:56px;box-shadow:0 0 18px rgba(255,77,109,.55)}
+.btn-big{width:100%;padding:16px 24px;font-size:20px;font-weight:900;border-radius:14px;background:linear-gradient(145deg,#38fff0,#00c9b7);color:#000000 !important;border:2.5px solid #b8fff9;cursor:pointer;min-height:60px;box-shadow:inset 0 2px 4px rgba(255,255,255,.8),inset 0 -4px 6px rgba(0,0,0,.45),0 0 22px rgba(0,229,214,.55)}
+.cd{position:relative;background:var(--pink);border:2px solid var(--bd);border-radius:16px;padding:16px 20px;margin-bottom:16px;box-shadow:0 8px 26px rgba(174,115,148,.28)}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--em);padding-bottom:12px;margin-bottom:16px}
+h1{margin:0;font-size:32px;font-weight:900;color:var(--em);text-shadow:0 0 14px rgba(0,229,214,.55)}
+.sh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.st{font-size:21px;font-weight:900;color:#000000 !important;margin:0}
+.rw{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input[type="text"],input[type="password"],input[type="number"],select,textarea{background:var(--box);color:#FFFFFF !important;border:2px solid var(--em);border-radius:12px;padding:11px 14px;font-size:17px;font-weight:700;font-family:inherit;outline:none}
+input::placeholder,textarea::placeholder{color:#FFFFFF !important;opacity:1 !important}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:960px){.grid2{grid-template-columns:1fr}}
+.tl-wrap{display:flex;align-items:center;gap:8px}
+.tl{position:relative;flex:1;height:126px;background:var(--box);border:2px solid var(--em);border-radius:14px;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;padding:14px 10px;gap:0;user-select:none}
+.clip{position:relative;height:94px;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;justify-content:space-between;cursor:grab;flex-shrink:0;border-right:2px solid #000000;color:#FFFFFF;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.clip.sel{outline:3.5px solid #00E5D6;z-index:3}
+.xf-badge{position:absolute;right:-22px;top:50%;transform:translateY(-50%);z-index:8;background:#15051a;color:#00E5D6;border:2px solid #00E5D6;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap}
+.ph-line{position:absolute;top:0;bottom:0;left:10px;width:4px;background:#00E5D6;box-shadow:0 0 12px #00E5D6;z-index:12;pointer-events:none}
+.vec-canvas{width:100%;height:390px;background:var(--box);border:2px solid var(--em);border-radius:14px;display:block;cursor:crosshair}
+.pin-overlay{position:fixed;inset:0;background:#000000;z-index:999;display:flex;align-items:center;justify-content:center}
+.pin-box{background:var(--pink);border:3px solid var(--em);border-radius:20px;padding:32px;width:420px;max-width:92vw;text-align:center;color:#000000;box-shadow:0 0 36px rgba(0,229,214,.45)}
+</style>
+
+
+<div class="w">
+  <header>
+    <div>
+      <h1>[NKPST] Shin Sung Yi</h1>
+      <div style="color:#FFFFFF;font-size:15px;font-weight:700">Sacred Voice &amp; Vector Reverb Architect | ⓒ &amp; ⓟ 2026-Present SAEBYUK</div>
+    </div>
+    <div class="rw">
+      <span id="sysStatus" style="background:var(--box);color:var(--em);border:2px solid var(--em);border-radius:10px;padding:8px 14px;font-size:15px">444Hz / 528Hz Dual-Mono Ready</span>
+      <button class="btn-dark" onclick="el('pinLock').style.display='flex'">🔒 Lock</button>
+    </div>
+  </header>
+
+  <!-- 1. Single-Earbud Isolation, Dual-Mono Centering & 444Hz Import -->
+  <div class="cd">
+    <div class="sh">
+      <h2 class="st">1. Single-Earbud Isolation (H87 / YT18) · Dual-Mono &amp; 444Hz Import</h2>
+      <div class="rw">
+        <select id="micSelect" style="min-width:260px"><option value="">Auto-Detect Earbud (H87 / YT18)...</option></select>
+        <button class="btn" onclick="scanMics()">🔄 Scan Earbud</button>
+      </div>
+    </div>
+    <div class="rw" style="justify-content:space-between">
+      <div class="rw">
+        <button class="btn-rec" id="recBtn" onclick="toggleRec()">🎙️ START HANDS-FREE RECORDING</button>
+        <button class="btn" onclick="el('impFile').click()">📂 Import .m4a / .mp3 / .wav (Auto 444Hz)</button>
+        <input type="file" id="impFile" accept=".m4a,.mp3,.wav,audio/*" multiple style="display:none" onchange="importClips(this.files)" />
+      </div>
+      <div style="font-size:14px;font-weight:900;color:#000000">85Hz HPF + Echo/Noise Isolation · Dual-Mono Centered · 444Hz (C5=528Hz)</div>
+    </div>
+  </div>
+
+  <!-- 2. Real-Time 3-Way Hybrid (" & ') Karaoke Text Generator & Bridge -->
+  <div class="cd">
+    <div class="sh">
+      <h2 class="st">2. Real-Time Hybrid Chant &amp; Intonation Generator (" &amp; ' Cosmic Phonetics)</h2>
+      <div class="rw">
+        <input type="text" id="chantName" placeholder="Chant Title (e.g., Mashaya Hana / 움 마테 파데온)" style="width:340px" />
+        <button class="btn" onclick="copyForEcstasy()">📋 Save &amp; Copy for Ecstasy Jr.</button>
+      </div>
+    </div>
+    <textarea id="hybridBox" style="width:100%;height:140px;line-height:1.6;resize:vertical" placeholder='Live 3-Way Hybrid Transcript (한글 + " V/Z/Th/F + &#39; ts/R + Intonation Contours)...'></textarea>
+  </div>
+
+  <!-- 3. Compact 1.25-Inch Train-Style Rainbow Stitching Timeline -->
+  <div class="cd">
+    <div class="sh">
+      <h2 class="st">3. Train-Style Rainbow Stitching Timeline &amp; Manual Crossfade</h2>
+      <div class="rw">
+        <button class="btn" onclick="playTimeline()">▶ Play</button>
+        <button class="btn" onclick="pauseTimeline()">⏸ Pause</button>
+        <span id="tlClock" style="font-family:monospace;font-size:18px;font-weight:900;color:#000000">00:00 / 00:00</span>
+        <button class="btn" onclick="zoomTl(1.25)">＋</button>
+        <button class="btn" onclick="zoomTl(0.8)">－</button>
+        <button class="btn-dark" onclick="deleteSelectedClip()" title="Delete Selected Clip">🗑️</button>
+      </div>
+    </div>
+    <div class="tl-wrap">
+      <button class="btn" style="height:126px;padding:0 14px;font-size:22px" onclick="el('tlBox').scrollBy({left:-260,behavior:'smooth'})">◀</button>
+      <div id="tlBox" class="tl" onclick="scrubTl(event)"><div id="phLine" class="ph-line"></div></div>
+      <button class="btn" style="height:126px;padding:0 14px;font-size:22px" onclick="el('tlBox').scrollBy({left:260,behavior:'smooth'})">▶</button>
+    </div>
+    <div id="xfEditor" style="display:none;margin-top:10px;background:var(--box);border:2px solid var(--em);border-radius:12px;padding:10px 14px;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="color:var(--em);font-weight:900">⇄ Seam Crossfade Duration (0.0s – 10.0s):</span>
+      <input type="range" id="xfSlider" min="0" max="10" step="0.1" value="1.5" oninput="syncXf(this.value)" style="width:220px" />
+      <input type="number" id="xfNum" min="0" max="10" step="0.1" value="1.5" oninput="syncXf(this.value)" style="width:95px" />
+      <button class="btn" onclick="el('xfEditor').style.display='none'">Done</button>
+    </div>
+  </div>
+
+  <!-- 4. Reverb Editor (0%–60% Reverb) -->
+  <div class="cd">
+    <div class="sh" style="margin-bottom:12px">
+      <h2 class="st">4. Reverb Editor (0%–60% Reverb)</h2>
+      <div class="rw" style="gap:7px">
+        <button class="btn" onclick="openRevUpload()">📂 Upload Audio</button>
+        <button class="btn" id="btnHandMode" onclick="setVecMode('hand')">✋ Hand</button>
+        <button class="btn-dark" id="btnPenPlus" onclick="setVecMode('pen')">Pen +</button>
+        <button class="btn-dark" id="btnPenMinus" onclick="removeSelectedVecPt()">Pen -</button>
+        <button class="btn" onclick="smoothSelectedPoint()">✨ Smooth</button>
+        <button class="btn-dark" id="btnPillar" onclick="togglePillars()">🏛️ Pillar</button>
+        <button class="btn-dark" id="btnCrop" onclick="cropBetweenPillars()">✂️ Crop</button>
+        <button class="btn-dark" id="btnMarquee" onclick="copyMarquee()">⬜ Copy</button>
+        <button class="btn-dark" id="btnPaste" onclick="pasteMarquee()">📥 Paste</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:stretch;gap:8px;width:100%">
+      <button class="btn" style="padding:0 12px;font-size:20px;height:420px" onclick="el('vecScroller').scrollBy({left:-260,behavior:'smooth'})">◀</button>
+      <div id="vecScroller" style="flex:1;height:420px;overflow-x:auto;overflow-y:hidden;border:2px solid #00E5D6;border-radius:14px;background:#260B2C;position:relative">
+        <canvas id="vecCanvas" width="1360" height="420" style="display:block;width:100%;height:420px;background:#260B2C;cursor:grab"></canvas>
+      </div>
+      <button class="btn" style="padding:0 12px;font-size:20px;height:420px" onclick="el('vecScroller').scrollBy({left:260,behavior:'smooth'})">▶</button>
+    </div>
+    <div class="rw" style="justify-content:center;gap:12px;margin-top:14px">
+      <button class="btn" onclick="revPrev()">⏮</button>
+      <button class="btn" onclick="revPlay()">PLAY</button>
+      <button class="btn" onclick="revPause()">PAUSE</button>
+      <button class="btn" onclick="revNext()">⏭</button>
+      <button class="btn" onclick="zoomVec(1.25)">＋</button>
+      <button class="btn" onclick="zoomVec(0.8)">－</button>
+      <button class="btn-dark" onclick="revRemove()">Remove</button>
+      <span id="revMsg" style="font-size:14px;font-weight:900;color:#000000;margin-left:8px">Ready</span>
+    </div>
+  </div>
+
+
+  <!-- 5. Separate Two-Step Bottom Action Buttons -->
+  <div class="grid2">
+    <button class="btn-big" onclick="renderMasterPreview()">🎧 Render Master</button>
+    <button class="btn-big" onclick="export24BitWav()">💾 Export 24-bit WAV (ⓒ &amp; ⓟ 2026–Present SAEBYUK)</button>
+  </div>
+</div>
+
+<script>
+  const el=id=>document.getElementById(id);
+const RAINBOW=["#FF3B30","#FF9500","#FFCC00","#34C759","#007AFF","#191970","#400040"];
+let actx=null,clips=[],selClip=-1,xfIdx=-1,pxPerSec=26,isRec=false,recNode=null,recChunks=[],speechRec=null;
+let playTimer=null,playSec=0,isPlaying=false,activeTuningHz=444;
+let pts=[{x:0,y:0.25,smooth:true},{x:0.5,y:0.25,smooth:true},{x:1,y:0.25,smooth:true}],selPt=1;
+
+(function initHeader(){
+  const topRw=document.querySelector("header .rw");
+  if(topRw && !el("hzToggleWrap")){
+    const box=document.createElement("div");box.id="hzToggleWrap";
+    box.style.cssText="display:inline-flex;border:2px solid #9efcf5;border-radius:12px;overflow:hidden;background:#260B2C;box-shadow:0 4px 12px rgba(0,229,214,.4)";
+    box.innerHTML=`<button id="btnHz444" onclick="setTuningHz(444)" style="padding:8px 16px;font-size:15px;font-weight:900;border:none;cursor:pointer;background:linear-gradient(145deg,#29f5e7,#00b8ac);color:#000000">444Hz (C5=528Hz)</button><button id="btnHz528" onclick="setTuningHz(528)" style="padding:8px 16px;font-size:15px;font-weight:900;border:none;cursor:pointer;background:#1b0720;color:#FFFFFF">528Hz</button>`;
+    topRw.prepend(box);
+  }
+  if(el("sysStatus"))el("sysStatus").style.display="none";
+})();
+
+function setTuningHz(hz){
+  activeTuningHz=hz;
+  const b4=el("btnHz444"),b5=el("btnHz528");
+  if(hz===444){b4.style.background="linear-gradient(145deg,#29f5e7,#00b8ac)";b4.style.color="#000000";b5.style.background="#1b0720";b5.style.color="#FFFFFF";if(revAudio)revAudio.playbackRate=444/440;}
+  else{b5.style.background="linear-gradient(145deg,#29f5e7,#00b8ac)";b5.style.color="#000000";b4.style.background="#1b0720";b4.style.color="#FFFFFF";if(revAudio)revAudio.playbackRate=528/523.25;}
+}
+function getCtx(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:48000});return actx;}
+async function scanMics(){try{await navigator.mediaDevices.getUserMedia({audio:true});const devs=await navigator.mediaDevices.enumerateDevices(),mics=devs.filter(d=>d.kind==="audioinput");el("micSelect").innerHTML=mics.map(m=>`<option value="${m.deviceId}">${m.label||"Wireless Earbud Mic"}</option>`).join("");const t=mics.find(m=>/h87|yt18|bluetooth|hands-free/i.test(m.label));if(t)el("micSelect").value=t.deviceId;}catch(e){}}
+function toCosmicHybrid(t){return t.replace(/바/g,'바"').replace(/지/g,'지"').replace(/따/g,'따"').replace(/파/g,'파"').replace(/쯔/g,"쯔'").replace(/라/g,"라'");}
+async function toggleRec(){
+  if(isRec){isRec=false;el("recBtn").textContent="🎙️ START HANDS-FREE RECORDING";if(speechRec)try{speechRec.stop();}catch(e){}if(recNode){recNode.disconnect();const flat=mergeDualMono(recChunks,getCtx().sampleRate);clips.push({name:`Chant #${clips.length+1}`,buf:flat,dur:flat.duration,xf:1.5});renderTl();}return;}
+  const ctx=getCtx();await ctx.resume();const devId=el("micSelect").value;
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:devId?{exact:devId}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const src=ctx.createMediaStreamSource(stream),hpf=ctx.createBiquadFilter();hpf.type="highpass";hpf.frequency.value=85;
+  const proc=ctx.createScriptProcessor(4096,1,1);recChunks=[];
+  proc.onaudioprocess=e=>{if(isRec)recChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));};
+  src.connect(hpf);hpf.connect(proc);proc.connect(ctx.destination);recNode=proc;isRec=true;el("recBtn").textContent="⏹ STOP & LOCK CLIP";
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){speechRec=new SR();speechRec.continuous=true;speechRec.interimResults=true;speechRec.onresult=ev=>{let t="";for(let i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript+" ";el("hybridBox").value=toCosmicHybrid(t.trim());};try{speechRec.start();}catch(e){}}
+}
+function mergeDualMono(chunks,sr){const len=chunks.reduce((a,b)=>a+b.length,0)||sr*2,ratio=activeTuningHz===444?(444/440):(528/523.25),outLen=Math.floor(len/ratio);const buf=getCtx().createBuffer(2,outLen,sr),L=buf.getChannelData(0),R=buf.getChannelData(1),mono=new Float32Array(len);let off=0;chunks.forEach(c=>{mono.set(c,off);off+=c.length;});for(let i=0;i<outLen;i++){const idx=Math.min(len-1,i*ratio),v=mono[Math.floor(idx)]||0;L[i]=v;R[i]=v;}return buf;}
+async function importClips(files){const ctx=getCtx();for(const f of files){const arr=await f.arrayBuffer(),dec=await ctx.decodeAudioData(arr),ratio=activeTuningHz===444?(444/440):(528/523.25),outLen=Math.floor(dec.length/ratio);const buf=ctx.createBuffer(2,outLen,dec.sampleRate),inL=dec.getChannelData(0),inR=dec.numberOfChannels>1?dec.getChannelData(1):inL;for(let i=0;i<outLen;i++){const p=Math.min(dec.length-1,Math.floor(i*ratio)),m=(inL[p]+inR[p])*0.5;buf.getChannelData(0)[i]=m;buf.getChannelData(1)[i]=m;}clips.push({name:f.name.replace(/\.[^/.]+$/,""),buf,dur:buf.duration,xf:1.5});}renderTl();}
+function totDur(){return clips.reduce((a,c,i)=>a+c.dur-(i>0?Math.min(c.xf,c.dur*0.4):0),0);}
+function fmt(s){const m=Math.floor(s/60),r=Math.floor(s%60);return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");}
+function zoomTl(f){pxPerSec=Math.max(10,Math.min(90,pxPerSec*f));renderTl();}
+function renderTl(){const box=el("tlBox");if(!box)return;box.querySelectorAll(".clip").forEach(n=>n.remove());clips.forEach((c,i)=>{const d=document.createElement("div");d.className="clip"+(i===selClip?" sel":"");d.style.width=Math.max(76,c.dur*pxPerSec)+"px";d.style.background=RAINBOW[i%7];d.innerHTML=`<div style="font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i+1}. ${c.name}</div><div style="font-size:12px;font-weight:800;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:6px;width:fit-content">${c.dur.toFixed(1)}s</div>`;d.onclick=e=>{e.stopPropagation();selClip=i;renderTl();};if(i<clips.length-1){const xb=document.createElement("button");xb.className="xf-badge";xb.textContent=`⇄ ${c.xf.toFixed(1)}s`;xb.onclick=e=>{e.stopPropagation();xfIdx=i;el("xfSlider").value=c.xf;el("xfNum").value=c.xf;el("xfEditor").style.display="flex";};d.appendChild(xb);}box.appendChild(d);});el("tlClock").textContent=`${fmt(playSec)} / ${fmt(totDur())}`;}
+function syncXf(v){const val=Math.max(0,Math.min(10,parseFloat(v)||0));el("xfSlider").value=val;el("xfNum").value=val;if(xfIdx>=0&&clips[xfIdx]){clips[xfIdx].xf=val;renderTl();}}
+function deleteSelectedClip(){if(selClip>=0&&clips[selClip]){clips.splice(selClip,1);selClip=-1;renderTl();}}
+function scrubTl(e){const r=el("tlBox").getBoundingClientRect(),t=totDur();if(!t)return;playSec=Math.max(0,Math.min(t,((e.clientX-r.left+el("tlBox").scrollLeft)/(t*pxPerSec))*t));el("phLine").style.left=(10+playSec*pxPerSec)+"px";el("tlClock").textContent=`${fmt(playSec)} / ${fmt(t)}`;}
+function playTimeline(){if(isPlaying||!totDur())return;isPlaying=true;playTimer=setInterval(()=>{playSec+=0.1;if(playSec>=totDur()){pauseTimeline();playSec=0;}el("phLine").style.left=(10+playSec*pxPerSec)+"px";el("tlClock").textContent=`${fmt(playSec)} / ${fmt(totDur())}`;},100);}
+function pauseTimeline(){isPlaying=false;clearInterval(playTimer);}
+function copyForEcstasy(){navigator.clipboard.writeText(`Chant Title: ${el("chantName").value||"Sacred 15D Chant"}\n\n${el("hybridBox").value}`);}
+
+const cv=el("vecCanvas"),cx=cv.getContext("2d");
+let vecMode="hand",vecZoom=1,revPlayX=0.15,pillarsOn=false,pLeft=0.25,pRight=0.65,dragTarget=null,copiedSpan=null,revXfSec=1.5;
+const revAudio=new Audio();
+
+(function cleanSec4(){
+  const sec4=document.querySelectorAll(".cd")[3];if(!sec4)return;
+  sec4.querySelectorAll("button").forEach(b=>{if(b.textContent.includes("Smooth")){b.textContent="⌒";b.title="Smooth Bezier Curve";b.style.fontSize="19px";}});
+  const rws=sec4.querySelectorAll(":scope > .rw");if(rws.length>1)rws[rws.length-1].remove();
+  if(el("revMsg"))el("revMsg").style.display="none";
+  const scroller=el("vecScroller");
+  if(scroller&&!el("revXfHoverBtn")){
+    const xfBtn=document.createElement("button");xfBtn.id="revXfHoverBtn";xfBtn.textContent="⇄ Crossfade";
+    xfBtn.style.cssText="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;display:none;background:linear-gradient(145deg,#29f5e7,#00b8ac);color:#000000;border:2px solid #FFFFFF;border-radius:10px;padding:7px 14px;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 0 18px rgba(0,229,214,.85)";
+    xfBtn.onclick=e=>{e.stopPropagation();el("revXfModal").style.display="flex";};scroller.appendChild(xfBtn);
+    const pop=document.createElement("div");pop.id="revUpModal";pop.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:999;display:none;align-items:center;justify-content:center";
+    pop.onclick=()=>pop.style.display="none";
+    pop.innerHTML=`<div onclick="event.stopPropagation()" style="width:660px;max-width:92vw;background:#AE7394;border:3px solid #00E5D6;border-radius:20px;padding:26px;color:#000000;box-shadow:0 0 36px rgba(0,229,214,.55)"><div class="sh" style="margin-bottom:14px"><h2 class="st">📂 Upload Audio for Vector Reverb Sculpting</h2><button class="btn" onclick="el('revUpModal').style.display='none'">✕</button></div><div onclick="el('revFileInp').click()" ondragover="event.preventDefault()" ondrop="dropRevAudio(event)" style="border:3px dashed #00E5D6;background:#260B2C;border-radius:16px;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;color:#FFFFFF"><div style="font-size:21px;font-weight:900;color:#FFFFFF">DRAG &amp; DROP YOUR CHORUS / CHANT AUDIO HERE</div><div id="revUpStatus" style="font-size:15px;color:#00E5D6;margin-top:8px">(Click or Drop .WAV / .M4A / .MP3)</div><input type="file" id="revFileInp" accept="audio/*" style="display:none" onchange="handleRevFile(this.files[0])"/></div></div>`;
+    document.body.appendChild(pop);
+    const modal=document.createElement("div");modal.id="revXfModal";modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:999;display:none;align-items:center;justify-content:center";
+    modal.onclick=()=>modal.style.display="none";
+    modal.innerHTML=`<div onclick="event.stopPropagation()" style="background:#AE7394;border:3px solid #00E5D6;border-radius:18px;padding:22px 26px;width:380px;max-width:90vw;text-align:center;color:#000000;box-shadow:0 0 30px rgba(0,229,214,.6)"><div style="font-size:20px;font-weight:900;margin-bottom:14px">⇄ Magnetic Seam Crossfade (sec)</div><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px"><button class="btn" style="font-size:20px;padding:6px 16px" onclick="stepRevXf(-0.1)">－</button><input type="number" id="revXfInput" value="1.5" step="0.1" min="0" max="10" oninput="setRevXfVal(this.value)" style="width:110px;text-align:center;font-size:20px;font-weight:900"/><button class="btn" style="font-size:20px;padding:6px 16px" onclick="stepRevXf(0.1)">＋</button></div><button class="btn" style="width:100%" onclick="el('revXfModal').style.display='none'">Apply Crossfade</button></div>`;
+    document.body.appendChild(modal);
+  }
+})();
+
+function setRevXfVal(v){revXfSec=Math.max(0,Math.min(10,parseFloat(v)||0));el("revXfInput").value=revXfSec.toFixed(1);}
+function stepRevXf(d){setRevXfVal(revXfSec+d);}
+function openRevUpload(){el("revUpModal").style.display="flex";}
+function dropRevAudio(e){e.preventDefault();if(e.dataTransfer.files[0])handleRevFile(e.dataTransfer.files[0]);}
+async function handleRevFile(f){if(!f)return;revAudio.src=URL.createObjectURL(f);setTuningHz(activeTuningHz);el("revUpStatus").textContent="✅ Loaded: "+f.name;await importClips([f]);setTimeout(()=>{el("revUpModal").style.display="none";},400);}
+function setVecMode(m){vecMode=m;cv.style.cursor=m==="hand"?"grab":"crosshair";if(el("btnHandMode"))el("btnHandMode").className=m==="hand"?"btn":"btn-dark";if(el("btnPenPlus"))el("btnPenPlus").className=m==="pen"?"btn":"btn-dark";}
+function smoothSelectedPoint(){if(pts[selPt]){pts[selPt].smooth=!pts[selPt].smooth;drawCurve();}}
+function removeSelectedVecPt(){if(pts.length>2&&selPt>0&&selPt<pts.length-1){pts.splice(selPt,1);selPt=Math.max(0,selPt-1);drawCurve();}}
+function zoomVec(f){vecZoom=Math.max(1,Math.min(6,vecZoom*f));cv.style.width=(100*vecZoom)+"%";cv.width=Math.round(1360*vecZoom);drawCurve();}
+function togglePillars(){pillarsOn=!pillarsOn;if(el("btnPillar"))el("btnPillar").className=pillarsOn?"btn":"btn-dark";drawCurve();}
+function cropBetweenPillars(){if(!pillarsOn){togglePillars();return;}const a=Math.min(pLeft,pRight),b=Math.max(pLeft,pRight),cutW=b-a;if(cutW<0.01)return;pts=pts.filter(p=>p.x<=a||p.x>=b).map(p=>p.x>=b?{...p,x:Math.max(a,p.x-cutW)}:p);if(pts.length<2)pts=[{x:0,y:0.25,smooth:true},{x:1,y:0.25,smooth:true}];pRight=a;revPlayX=a;drawCurve();}
+function copyMarquee(){const a=pillarsOn?Math.min(pLeft,pRight):Math.max(0,revPlayX-0.1),b=pillarsOn?Math.max(pLeft,pRight):Math.min(1,revPlayX+0.1);copiedSpan={w:b-a,pts:pts.filter(p=>p.x>=a&&p.x<=b).map(p=>({...p,x:p.x-a}))};}
+function pasteMarquee(){if(!copiedSpan)return;const ins=revPlayX,w=copiedSpan.w;pts=[...pts.map(p=>p.x>=ins?{...p,x:Math.min(1,p.x+w)}:p),...copiedSpan.pts.map(p=>({...p,x:Math.min(1,ins+p.x)}))].sort((a,b)=>a.x-b.x);revPlayX=Math.min(1,ins+w);drawCurve();}
+function revPrev(){if(revAudio.src)revAudio.currentTime=0;revPlayX=0;drawCurve();}
+function revPlay(){if(revAudio.src)revAudio.play();playTimeline();}
+function revPause(){if(revAudio.src)revAudio.pause();pauseTimeline();}
+function revNext(){if(revAudio.src&&revAudio.duration)revAudio.currentTime=Math.min(revAudio.duration,revAudio.currentTime+5);revPlayX=Math.min(1,revPlayX+0.1);drawCurve();}
+function revRemove(){if(pts.length>2&&selPt>0&&selPt<pts.length-1)removeSelectedVecPt();else deleteSelectedClip();}
+
+function drawCurve(){
+  const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+  cx.strokeStyle="rgba(0,229,214,0.15)";cx.lineWidth=1;
+  for(let g=0;g<=6;g++){const y=(H/6)*g;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();}
+  for(let t=0;t<=20*vecZoom;t++){const tx=(W/(20*vecZoom))*t;cx.beginPath();cx.moveTo(tx,0);cx.lineTo(tx,14);cx.stroke();}
+  if(pillarsOn){const lx=Math.min(pLeft,pRight)*W,rx=Math.max(pLeft,pRight)*W;cx.fillStyle="rgba(203,0,250,0.18)";cx.fillRect(lx,0,rx-lx,H);[pLeft,pRight].forEach((pxVal,idx)=>{const x=pxVal*W;cx.strokeStyle="#CB00FA";cx.lineWidth=3;cx.setLineDash([6,4]);cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();cx.setLineDash([]);cx.fillStyle="#CB00FA";cx.fillRect(x-12,0,24,20);cx.fillStyle="#FFFFFF";cx.font="bold 12px sans-serif";cx.fillText(idx===0?"L":"R",x-4,14);});}
+  pts.sort((a,b)=>a.x-b.x);cx.strokeStyle="#00E5D6";cx.lineWidth=4;cx.shadowColor="#00E5D6";cx.shadowBlur=12;cx.beginPath();
+  pts.forEach((p,i)=>{const px=p.x*W,py=(1-p.y/0.6)*H;if(i===0)cx.moveTo(px,py);else if(p.smooth||pts[i-1].smooth){const prev=pts[i-1],mx=((prev.x+p.x)/2)*W;cx.bezierCurveTo(mx,(1-prev.y/0.6)*H,mx,py,px,py);}else cx.lineTo(px,py);});
+  cx.stroke();cx.shadowBlur=0;
+  pts.forEach((p,i)=>{const px=p.x*W,py=(1-p.y/0.6)*H;cx.fillStyle=i===selPt?"#AE7394":"#00E5D6";cx.strokeStyle="#FFFFFF";cx.lineWidth=2.5;cx.beginPath();cx.arc(px,py,i===selPt?10:8,0,Math.PI*2);cx.fill();cx.stroke();});
+  const phX=revPlayX*W;cx.strokeStyle="#FFFFFF";cx.lineWidth=3;cx.shadowColor="#00E5D6";cx.shadowBlur=10;cx.beginPath();cx.moveTo(phX,0);cx.lineTo(phX,H);cx.stroke();cx.shadowBlur=0;cx.fillStyle="#00E5D6";cx.beginPath();cx.moveTo(phX-9,0);cx.lineTo(phX+9,0);cx.lineTo(phX,14);cx.closePath();cx.fill();
+}
+cv.onmousedown=e=>{
+  const r=cv.getBoundingClientRect(),nx=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),ny=Math.max(0,Math.min(0.6,(1-(e.clientY-r.top)/r.height)*0.6));
+  if(pillarsOn&&Math.abs(nx-pLeft)<0.025){dragTarget="pL";return;}
+  if(pillarsOn&&Math.abs(nx-pRight)<0.025){dragTarget="pR";return;}
+  if((e.clientY-r.top)<28){revPlayX=nx;dragTarget="ph";if(revAudio.src&&revAudio.duration)revAudio.currentTime=nx*revAudio.duration;drawCurve();return;}
+  const hit=pts.findIndex(p=>Math.hypot(p.x-nx,(p.y-ny)/0.6)<0.05);
+  if(vecMode==="hand"){if(hit>=0){selPt=hit;dragTarget="pt";}else{revPlayX=nx;let near=0,best=9;pts.forEach((p,i)=>{const d=Math.abs(p.x-nx);if(d<best){best=d;near=i;}});selPt=near;dragTarget="pt";}}
+  else{if(hit>=0){selPt=hit;dragTarget="pt";}else{pts.push({x:nx,y:ny,smooth:true});pts.sort((a,b)=>a.x-b.x);selPt=pts.findIndex(p=>p.x===nx);dragTarget="pt";}}
+  drawCurve();
+};
+cv.addEventListener("mousemove",e=>{
+  const r=cv.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width,xfBtn=el("revXfHoverBtn");
+  if(xfBtn){const seamX=pillarsOn?(pLeft+pRight)/2:0.5;if(Math.abs(nx-seamX)<0.045){xfBtn.style.left=(seamX*100)+"%";xfBtn.style.display="block";}else xfBtn.style.display="none";}
+  if(!dragTarget)return;const cnx=Math.max(0,Math.min(1,nx)),ny=Math.max(0,Math.min(0.6,(1-(e.clientY-r.top)/r.height)*0.6));
+
+    if(dragTarget==="pL")pLeft=cnx;else if(dragTarget==="pR")pRight=cnx;else if(dragTarget==="ph"){revPlayX=cnx;if(revAudio.src&&revAudio.duration)revAudio.currentTime=cnx*revAudio.duration;}
+  else if(dragTarget==="pt"&&pts[selPt]){if(selPt>0&&selPt<pts.length-1)pts[selPt].x=Math.max(0.01,Math.min(0.99,cnx));pts[selPt].y=ny;}
+  drawCurve();
+});
+window.addEventListener("mouseup",()=>{dragTarget=null;});
+function renderMasterPreview(){revPlay();}
+function export24BitWav(){
+  if(!clips.length)return;const sr=48000,totalSamples=Math.floor(totDur()*sr),L=new Float32Array(totalSamples),R=new Float32Array(totalSamples);let pos=0;
+  clips.forEach((c,idx)=>{const bL=c.buf.getChannelData(0),bR=c.buf.getChannelData(1);for(let i=0;i<bL.length&&pos+i<totalSamples;i++){L[pos+i]+=bL[i];R[pos+i]+=bR[i];}pos+=bL.length-Math.floor((idx<clips.length-1?c.xf:0)*sr);});
+  const bytes=totalSamples*6,ab=new ArrayBuffer(44+bytes),v=new DataView(ab);const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,"RIFF");v.setUint32(4,36+bytes,true);ws(8,"WAVE");ws(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);ws(36,"data");v.setUint32(40,bytes,true);
+  let o=44;for(let i=0;i<totalSamples;i++){[L[i],R[i]].forEach(val=>{const n=Math.max(-1,Math.min(1,val)),iv=n<0?n*8388608:n*8388607;v.setUint8(o++,iv&255);v.setUint8(o++,(iv>>8)&255);v.setUint8(o++,(iv>>16)&255);});}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ab],{type:"audio/wav"}));a.download=(el("chantName").value.trim()||"Shin_Sung_Yi_Master")+`_${activeTuningHz}Hz_24bit.wav`;a.click();
+}
+document.head.insertAdjacentHTML("beforeend",`<style>button[onclick*="pinLock"]{display:none !important}.btn-rec{background:linear-gradient(145deg,#e042ff,#9e00c4) !important;color:#FFFFFF !important;border:2px solid #f29eff !important;box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 0 -3px 5px rgba(0,0,0,.55),0 0 20px rgba(203,0,250,.65) !important}</style>`);
+drawCurve();
+
+(function(){
+  const hist=[];
+  function snap(){hist.push(JSON.stringify({pts,pillarsOn,pLeft,pRight,revPlayX}));if(hist.length>30)hist.shift();}
+  snap();
+  ["togglePillars","cropBetweenPillars","pasteMarquee","smoothSelectedPoint","removeSelectedVecPt"].forEach(fn=>{
+    if(typeof window[fn]==="function"){const orig=window[fn];window[fn]=function(...a){snap();return orig.apply(this,a);};}
+  });
+  const origDown=cv.onmousedown;
+  cv.onmousedown=function(e){snap();if(origDown)origDown.call(this,e);};
+  window.cancelLastAction=function(){
+    if(el("revXfModal")&&el("revXfModal").style.display==="flex"){el("revXfModal").style.display="none";return;}
+    if(el("revUpModal")&&el("revUpModal").style.display==="flex"){el("revUpModal").style.display="none";return;}
+    if(hist.length>1){
+      const prev=JSON.parse(hist.pop());
+      pts=prev.pts;pillarsOn=prev.pillarsOn;pLeft=prev.pLeft;pRight=prev.pRight;revPlayX=prev.revPlayX;
+      if(el("btnPillar"))el("btnPillar").className=pillarsOn?"btn":"btn-dark";
+      setVecMode("hand");drawCurve();
+    } else if(pillarsOn){
+      pillarsOn=false;if(el("btnPillar"))el("btnPillar").className="btn-dark";setVecMode("hand");drawCurve();
+    }
+  };
+  const sec4Rw=document.querySelectorAll(".cd")[3]?.querySelector(".sh .rw");
+  if(sec4Rw&&!el("btnEscUndo")){
+    const b=document.createElement("button");b.id="btnEscUndo";b.className="btn-dark";b.textContent="ESC";
+    b.title="Cancel / Undo Last Action (Shortcut: Esc)";b.onclick=()=>cancelLastAction();
+    sec4Rw.appendChild(b);
+  }
+  window.addEventListener("keydown",e=>{if(e.key==="Escape")cancelLastAction();});
+})();
+
+document.head.insertAdjacentHTML("beforeend",`<style>#vecScroller,#vecCanvas{height:276px !important}</style>`);
+if(cv){cv.height=276;drawCurve();}window.addEventListener("keydown",e=>{if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();cancelLastAction();}});
+
+ document.querySelectorAll("#vecScroller").forEach(s=>s.parentElement.querySelectorAll("button").forEach(b=>b.style.height="276px"));
+</script>
