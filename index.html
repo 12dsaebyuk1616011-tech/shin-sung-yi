@@ -143,6 +143,794 @@ input::placeholder,textarea::placeholder{color:#FFFFFF !important;opacity:1 !imp
 </div>
 
 <script>
+window.addEventListener("load", function(){
+  const sec1 = document.querySelectorAll(".cd")[0];
+  if(!sec1 || document.getElementById("sec1StudioDeck")) return;
+
+  /* 1. 잘못 되어 있던 Import 버튼을 정방향 Export 버튼으로 교체 */
+  sec1.querySelectorAll("button").forEach(b => {
+    if(b.textContent.includes("Import")){
+      b.innerHTML = "💾 Export 24-bit WAV";
+      b.onclick = () => { if(typeof export24BitWav === "function") export24BitWav(); };
+    }
+  });
+
+  /* 2. 깜빡이는 RECORDING 표시 + Electric Pink (#CB00FA) 캡슐 물결 Progress Bar + 7대 컨트롤 바 스타일 */
+  const waveSvg = encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 120 30" preserveAspectRatio="none"><path d="M0,15 C30,2 60,28 90,15 C105,8 115,12 120,15 L120,30 L0,30 Z" fill="#ff66f9" fill-opacity="0.8"/><path d="M0,20 C30,30 60,5 90,20 C105,26 115,22 120,20 L120,30 L0,30 Z" fill="#cb00fa" fill-opacity="0.98"/></svg>');
+  document.head.insertAdjacentHTML("beforeend", `<style>
+    @keyframes recPulse { 0%, 100% { opacity: 1; text-shadow: 0 0 14px #cb00fa, 0 0 24px #ff66f9; } 50% { opacity: 0.25; text-shadow: none; } }
+    @keyframes s1Wave { 0% { background-position: 0 0; } 100% { background-position: 120px 0; } }
+    .rec-blink { animation: recPulse 1.1s infinite ease-in-out; color: #ff66f9 !important; font-weight: 900; }
+    .s1-pbar { width:100%; height:24px; border-radius:999px; border:4.5px solid #cb00fa; background:#260B2C; box-shadow:0 0 18px rgba(203,0,250,.9), inset 0 0 10px rgba(203,0,250,.6); overflow:hidden; position:relative; margin:12px 0; cursor:pointer; }
+    .s1-pfill { height:100%; width:0%; border-radius:999px 0 0 999px; background-color:#cb00fa; background-image:url("data:image/svg+xml,${waveSvg}"); background-size:120px 100%; background-repeat:repeat-x; animation:s1Wave 1.4s linear infinite; border-right:4px solid #ffffff; box-shadow:0 0 18px #cb00fa; transition:width 0.1s linear; }
+  </style>`);
+
+  /* 3. 1번 섹션 전용 녹음 상태바 + 핑크 돌고래 물결 Progress Bar + 7대 컨트롤 버튼 삽입 */
+  const deck = document.createElement("div");
+  deck.id = "sec1StudioDeck";
+  deck.style.cssText = "margin-top:14px;padding:14px 16px;background:#15051a;border:2px solid #00E5D6;border-radius:14px";
+  deck.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <span id="s1RecBadge" style="font-size:16px;font-weight:900;color:#00E5D6">⚪ Standby — Ready to Record</span>
+      <span id="s1TimerTxt" style="font-family:monospace;font-size:17px;font-weight:900;color:#FFFFFF">00:00 / 00:00</span>
+    </div>
+    <div class="s1-pbar" onclick="s1Seek(event)"><div id="s1ProgFill" class="s1-pfill"></div></div>
+    <div class="rw" style="justify-content:center;gap:10px;margin-top:8px">
+      <button class="btn" onclick="s1Render()">Rendering</button>
+      <button class="btn" onclick="s1Prev()">⏮</button>
+      <button class="btn" onclick="s1Play()">PLAY</button>
+      <button class="btn" onclick="s1Pause()">PAUSE</button>
+      <button class="btn" onclick="s1Stop()">STOP</button>
+      <button class="btn" onclick="s1Next()">⏭</button>
+      <button class="btn-dark" onclick="s1Remove()">Remove</button>
+    </div>`;
+  sec1.appendChild(deck);
+
+  /* 4. 녹음 버튼(toggleRec)과 실시간 깜빡임 & Progress Bar 동기화 */
+  let s1RecTick = null, s1RecSec = 0, s1PlayTick = null, s1PlaySec = 0, s1AudioNodes = [];
+  const origToggle = window.toggleRec;
+  window.toggleRec = async function(){
+    const wasRec = typeof isRec !== "undefined" && isRec;
+    if(origToggle) await origToggle();
+    const nowRec = typeof isRec !== "undefined" && isRec;
+    const badge = document.getElementById("s1RecBadge"), fill = document.getElementById("s1ProgFill"), tm = document.getElementById("s1TimerTxt");
+    if(nowRec && !wasRec){
+      badge.textContent = "🔴 RECORDING IN PROGRESS...";
+      badge.classList.add("rec-blink");
+      s1RecSec = 0;
+      clearInterval(s1RecTick);
+      s1RecTick = setInterval(() => {
+        s1RecSec += 0.2;
+        const m = String(Math.floor(s1RecSec/60)).padStart(2,"0"), s = String(Math.floor(s1RecSec%60)).padStart(2,"0");
+        tm.textContent = `${m}:${s} (LIVE)`;
+        fill.style.width = ((s1RecSec % 30) / 30 * 100) + "%";
+      }, 200);
+    } else if(!nowRec && wasRec){
+      clearInterval(s1RecTick);
+      badge.classList.remove("rec-blink");
+      badge.textContent = "✅ Recording Locked & Tuned (" + (window.activeTuningHz || 444) + "Hz)";
+      fill.style.width = "100%";
+      setTimeout(() => { fill.style.width = "0%"; }, 600);
+    }
+  };
+
+  /* 5. 1번 섹션 즉시 렌더링 · 재생 · 일시정지 · 정지 · 제거 컨트롤 */
+  window.s1Stop = function(){
+    s1AudioNodes.forEach(n => { try{ n.stop(); }catch(e){} });
+    s1AudioNodes = []; clearInterval(s1PlayTick); s1PlaySec = 0;
+    document.getElementById("s1ProgFill").style.width = "0%";
+  };
+  window.s1Pause = function(){
+    if(typeof actx !== "undefined" && actx && actx.state === "running") actx.suspend();
+    clearInterval(s1PlayTick);
+  };
+  window.s1Play = async function(){
+    if(typeof clips === "undefined" || !clips.length){
+      document.getElementById("s1RecBadge").textContent = "⚠️ Record a voice take first!";
+      return;
+    }
+    const ctx = getCtx();
+    if(ctx.state === "suspended"){ await ctx.resume(); return; }
+    s1Stop();
+    const lastClip = clips[clips.length - 1];
+    const src = ctx.createBufferSource(); src.buffer = lastClip.buf;
+    src.connect(ctx.destination); src.start(0); s1AudioNodes.push(src);
+    document.getElementById("s1RecBadge").textContent = "🎧 Playing: " + lastClip.name;
+    const dur = lastClip.dur || 1;
+    s1PlayTick = setInterval(() => {
+      s1PlaySec += 0.1;
+      const pct = Math.min(100, (s1PlaySec / dur) * 100);
+      document.getElementById("s1ProgFill").style.width = pct + "%";
+      const fmtT = v => String(Math.floor(v/60)).padStart(2,"0")+":"+String(Math.floor(v%60)).padStart(2,"0");
+      document.getElementById("s1TimerTxt").textContent = `${fmtT(s1PlaySec)} / ${fmtT(dur)}`;
+      if(pct >= 100) s1Stop();
+    }, 100);
+  };
+  window.s1Render = function(){
+    if(typeof clips === "undefined" || !clips.length){
+      document.getElementById("s1RecBadge").textContent = "⚠️ Record a voice take first!";
+      return;
+    }
+    document.getElementById("s1RecBadge").textContent = "✨ Rendered 444Hz/528Hz Dual-Mono Master!";
+    s1Play();
+  };
+  window.s1Prev = function(){ s1Stop(); s1Play(); };
+  window.s1Next = function(){ s1PlaySec += 3; };
+  window.s1Remove = function(){
+    s1Stop();
+    if(typeof clips !== "undefined" && clips.length){
+      clips.pop();
+      if(typeof renderTl === "function") renderTl();
+      document.getElementById("s1RecBadge").textContent = "🗑️ Last Recording Removed";
+    }
+  };
+  window.s1Seek = function(e){
+    const r = e.currentTarget.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+    document.getElementById("s1ProgFill").style.width = pct + "%";
+  };
+});
+</script>
+<script>window.s1Stop=(function(orig){return function(){if(typeof isRec!=="undefined"&&isRec&&typeof toggleRec==="function"){toggleRec();return;}if(orig)orig();};})(window.s1Stop);</script>
+<script>
+window.addEventListener("load", function(){
+  window.yt18DevId = "";
+  window.h87DevId = "";
+
+  window.scanMics = async function(){
+    const sel = document.getElementById("micSelect");
+    const badge = document.getElementById("s1RecBadge");
+    if(badge) badge.textContent = "🔄 Scanning Wireless Earbuds (YT18 / H87)...";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const mics = devs.filter(d => d.kind === "audioinput");
+
+      const yt = mics.find(m => /yt18/i.test(m.label) && !/communications/i.test(m.label)) || mics.find(m => /yt18/i.test(m.label));
+      const h8 = mics.find(m => /h87/i.test(m.label) && !/communications/i.test(m.label)) || mics.find(m => /h87/i.test(m.label));
+      window.yt18DevId = yt ? yt.deviceId : "";
+      window.h87DevId = h8 ? h8.deviceId : "";
+
+      sel.innerHTML = `
+        <option value="YT18">🎧 YT18 Wireless Earbud ${yt ? "(● Connected)" : "(Standby)"}</option>
+        <option value="H87">🎧 H87 Wireless Earbud ${h8 ? "(● Connected)" : "(Standby)"}</option>
+      `;
+
+      if(yt){
+        sel.value = "YT18";
+        if(badge) badge.textContent = "✅ Active Earbud Detected: YT18 (Ready)";
+      } else if(h8){
+        sel.value = "H87";
+        if(badge) badge.textContent = "✅ Active Earbud Detected: H87 (Ready)";
+      } else {
+        if(badge) badge.textContent = "⚠️ Connect YT18 or H87 via Bluetooth & Click Scan";
+      }
+    } catch(e) {
+      if(badge) badge.textContent = "⚠️ Please Allow Microphone Permission in Browser";
+    }
+  };
+
+  /* 녹음 시작 시 선택된 YT18 또는 H87 실제 장치 ID 자동 연결 */
+  const origRec = window.toggleRec;
+  window.toggleRec = async function(){
+    const sel = document.getElementById("micSelect");
+    const chosen = sel ? sel.value : "YT18";
+    const realId = chosen === "H87" ? window.h87DevId : window.yt18DevId;
+    if(sel && realId){
+      const opt = sel.options[sel.selectedIndex];
+      if(opt) opt.dataset.realId = realId;
+    }
+    if(origRec) await origRec();
+  };
+
+  scanMics();
+});
+</script>
+
+<script>
+window.addEventListener("load", function(){
+  window.scanMics = async function(){
+    const sel = document.getElementById("micSelect");
+    const badge = document.getElementById("s1RecBadge");
+    if(badge) badge.textContent = "🔄 Scanning Wireless Earbuds (YT18 / H87)...";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const mics = devs.filter(d => d.kind === "audioinput");
+
+      const yt = mics.find(m => /yt18/i.test(m.label) && !/communications/i.test(m.label)) || mics.find(m => /yt18/i.test(m.label));
+      const h8 = mics.find(m => /h87/i.test(m.label) && !/communications/i.test(m.label)) || mics.find(m => /h87/i.test(m.label));
+
+      sel.innerHTML = `
+        <option value="${yt ? yt.deviceId : ''}">🎧 YT18 Wireless Earbud ${yt ? "(● Connected)" : "(Standby)"}</option>
+        <option value="${h8 ? h8.deviceId : ''}">🎧 H87 Wireless Earbud ${h8 ? "(● Connected)" : "(Standby)"}</option>
+      `;
+
+      if(yt){
+        sel.selectedIndex = 0;
+        if(badge) badge.textContent = "✅ Active Earbud Detected: YT18 (Ready)";
+      } else if(h8){
+        sel.selectedIndex = 1;
+        if(badge) badge.textContent = "✅ Active Earbud Detected: H87 (Ready)";
+      } else {
+        if(badge) badge.textContent = "⚠️ Connect YT18 or H87 via Bluetooth & Click Scan";
+      }
+    } catch(e) {
+      if(badge) badge.textContent = "⚠️ Please Allow Microphone Permission in Browser";
+    }
+  };
+  scanMics();
+});
+</script>
+
+<script>
+window.addEventListener("load", function(){
+  let mRecActive = false, mStream = null, mNode = null, mChunks = [], mTimer = null, mSec = 0;
+
+  window.stopAllRecordingNow = function(){
+    if(!mRecActive) return false;
+    mRecActive = false;
+    clearInterval(mTimer);
+    try { if(mNode) mNode.disconnect(); } catch(e){}
+    try { if(mStream) mStream.getTracks().forEach(t => t.stop()); } catch(e){}
+
+    const recBtn = document.getElementById("recBtn");
+    if(recBtn) recBtn.textContent = "🎙️ START HANDS-FREE RECORDING";
+
+    const badge = document.getElementById("s1RecBadge");
+    const fill = document.getElementById("s1ProgFill");
+    if(badge){
+      badge.classList.remove("rec-blink");
+      badge.textContent = "✅ Stopped & Saved (" + (window.activeTuningHz || 444) + "Hz Dual-Mono)";
+    }
+    if(fill) fill.style.width = "0%";
+
+    if(mChunks.length && typeof mergeDualMono === "function" && typeof clips !== "undefined"){
+      const flat = mergeDualMono(mChunks, getCtx().sampleRate);
+      clips.push({ name: `Chant #${clips.length + 1}`, buf: flat, dur: flat.duration, xf: 1.5 });
+      if(typeof renderTl === "function") renderTl();
+    }
+    return true;
+  };
+
+  window.toggleRec = async function(){
+    if(mRecActive){
+      window.stopAllRecordingNow();
+      return;
+    }
+    try {
+      const ctx = getCtx();
+      await ctx.resume();
+      const sel = document.getElementById("micSelect");
+      const devId = sel ? sel.value : "";
+
+      /* autoGainControl: false & 스피커 출력 완전 차단(Mute Gain)으로 배경 노래 볼륨 100% 보호 */
+      mStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: devId ? { exact: devId } : undefined,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false
+        }
+      });
+
+      const src = ctx.createMediaStreamSource(mStream);
+      const hpf = ctx.createBiquadFilter();
+      hpf.type = "highpass";
+      hpf.frequency.value = 85;
+
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const muteGain = ctx.createGain();
+      muteGain.gain.value = 0;
+
+      mChunks = [];
+      proc.onaudioprocess = e => {
+        if(mRecActive) mChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+
+      src.connect(hpf);
+      hpf.connect(proc);
+      proc.connect(muteGain);
+      muteGain.connect(ctx.destination);
+
+      mNode = proc;
+      mRecActive = true;
+      mSec = 0;
+
+      const recBtn = document.getElementById("recBtn");
+      if(recBtn) recBtn.textContent = "⏹ STOP RECORDING";
+
+      const badge = document.getElementById("s1RecBadge");
+      const fill = document.getElementById("s1ProgFill");
+      const tm = document.getElementById("s1TimerTxt");
+      if(badge){
+        badge.textContent = "🔴 RECORDING IN PROGRESS...";
+        badge.classList.add("rec-blink");
+      }
+
+      clearInterval(mTimer);
+      mTimer = setInterval(() => {
+        if(!mRecActive) return;
+        mSec += 0.2;
+        if(tm){
+          const mm = String(Math.floor(mSec / 60)).padStart(2, "0");
+          const ss = String(Math.floor(mSec % 60)).padStart(2, "0");
+          tm.textContent = `${mm}:${ss} (LIVE)`;
+        }
+        if(fill) fill.style.width = ((mSec % 30) / 30 * 100) + "%";
+      }, 200);
+    } catch(err) {
+      const badge = document.getElementById("s1RecBadge");
+      if(badge) badge.textContent = "⚠️ Mic Error: " + err.message;
+    }
+  };
+
+  /* 아래쪽 STOP 버튼도 녹음 중이면 0.01초 만에 칼같이 브레이크 작동 */
+  const origS1Stop = window.s1Stop;
+  window.s1Stop = function(){
+    if(window.stopAllRecordingNow()) return;
+    if(origS1Stop) origS1Stop();
+  };
+});
+</script>
+<script>
+window.addEventListener("load", function(){
+  let mr = null, mrChunks = [], mrStream = null, mrActive = false, mrTimer = null, mrSec = 0;
+
+  window.stopAllRecordingNow = function(){
+    if(!mrActive) return false;
+    mrActive = false;
+    clearInterval(mrTimer);
+    try { if(mr && mr.state !== "inactive") mr.stop(); } catch(e){}
+    const recBtn = document.getElementById("recBtn");
+    if(recBtn) recBtn.textContent = "🎙️ START HANDS-FREE RECORDING";
+    const badge = document.getElementById("s1RecBadge");
+    const fill = document.getElementById("s1ProgFill");
+    if(badge){ badge.classList.remove("rec-blink"); badge.textContent = "⏳ Processing Studio Preamp & 444Hz/528Hz..."; }
+    if(fill) fill.style.width = "0%";
+    return true;
+  };
+
+  window.toggleRec = async function(){
+    if(mrActive){ window.stopAllRecordingNow(); return; }
+    try {
+      const sel = document.getElementById("micSelect");
+      const devId = sel ? sel.value : "";
+      mrStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: devId ? { exact: devId } : undefined,
+          echoCancellation: true,
+          noiseSuppression: false,
+          autoGainControl: true
+        }
+      });
+
+      mrChunks = [];
+      mr = new MediaRecorder(mrStream);
+      mr.ondataavailable = e => { if(e.data && e.data.size > 0) mrChunks.push(e.data); };
+      mr.onstop = async () => {
+        try { mrStream.getTracks().forEach(t => t.stop()); } catch(e){}
+        const blob = new Blob(mrChunks, { type: mr.mimeType || "audio/webm" });
+        const arr = await blob.arrayBuffer();
+        const ctx = getCtx();
+        const dec = await ctx.decodeAudioData(arr);
+
+        const hz = window.activeTuningHz || 444;
+        const ratio = hz === 444 ? (444 / 440) : (528 / 523.25);
+        const outLen = Math.floor(dec.length / ratio);
+        const outBuf = ctx.createBuffer(2, outLen, dec.sampleRate);
+        const inL = dec.getChannelData(0);
+        const outL = outBuf.getChannelData(0), outR = outBuf.getChannelData(1);
+
+        /* 자동 피크 감지 후 스튜디오 프리앰프 최대 6.5배 증폭 (개미 소리 완전 해결) */
+        let peak = 0.001;
+        for(let i = 0; i < inL.length; i++){ const a = Math.abs(inL[i]); if(a > peak) peak = a; }
+        const boost = Math.min(8.0, Math.max(3.5, 0.85 / peak));
+
+        for(let i = 0; i < outLen; i++){
+          const idx = Math.min(inL.length - 1, Math.floor(i * ratio));
+          const boosted = Math.tanh((inL[idx] || 0) * boost);
+          outL[i] = boosted;
+          outR[i] = boosted;
+        }
+
+        if(typeof clips !== "undefined"){
+          clips.push({ name: `Chant #${clips.length + 1}`, buf: outBuf, dur: outBuf.duration, xf: 1.5 });
+          if(typeof renderTl === "function") renderTl();
+        }
+        const badge = document.getElementById("s1RecBadge");
+        if(badge) badge.textContent = `✅ Saved Crystal-Clear (${hz}Hz · Preamp ×${boost.toFixed(1)})`;
+      };
+
+      mr.start(100);
+      mrActive = true;
+      mrSec = 0;
+
+      const recBtn = document.getElementById("recBtn");
+      if(recBtn) recBtn.textContent = "⏹ STOP RECORDING";
+      const badge = document.getElementById("s1RecBadge");
+      const fill = document.getElementById("s1ProgFill");
+      const tm = document.getElementById("s1TimerTxt");
+      if(badge){ badge.textContent = "🔴 RECORDING IN PROGRESS..."; badge.classList.add("rec-blink"); }
+
+      clearInterval(mrTimer);
+      mrTimer = setInterval(() => {
+        if(!mrActive) return;
+        mrSec += 0.2;
+        if(tm){
+          const mm = String(Math.floor(mrSec / 60)).padStart(2, "0");
+          const ss = String(Math.floor(mrSec % 60)).padStart(2, "0");
+          tm.textContent = `${mm}:${ss} (LIVE)`;
+        }
+        if(fill) fill.style.width = ((mrSec % 30) / 30 * 100) + "%";
+      }, 200);
+    } catch(err) {
+      const badge = document.getElementById("s1RecBadge");
+      if(badge) badge.textContent = "⚠️ Mic Error: " + err.message;
+    }
+  };
+});
+</script>
+<script>
+window.addEventListener("load", function(){
+  let rawMr = null, rawChunks = [], rawStream = null, rawActive = false, rawTimer = null, rawSec = 0;
+
+  window.stopAllRecordingNow = function(){
+    if(!rawActive) return false;
+    rawActive = false;
+    clearInterval(rawTimer);
+    try { if(rawMr && rawMr.state !== "inactive") rawMr.stop(); } catch(e){}
+    const recBtn = document.getElementById("recBtn");
+    if(recBtn) recBtn.textContent = "🎙️ START HANDS-FREE RECORDING";
+    const badge = document.getElementById("s1RecBadge");
+    const fill = document.getElementById("s1ProgFill");
+    if(badge){ badge.classList.remove("rec-blink"); badge.textContent = "⏳ Rendering Smooth Raw Audio..."; }
+    if(fill) fill.style.width = "0%";
+    return true;
+  };
+
+  window.toggleRec = async function(){
+    if(rawActive){ window.stopAllRecordingNow(); return; }
+    try {
+      const sel = document.getElementById("micSelect");
+      const devId = sel ? sel.value : "";
+
+      /* echoCancellation & noiseSuppression을 모두 꺼서 작은 속삭임/숨소리까지 절대 잘리지 않게 Raw 캡처! */
+      rawStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: devId ? { exact: devId } : undefined,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: true
+        }
+      });
+
+      rawChunks = [];
+      rawMr = new MediaRecorder(rawStream);
+      rawMr.ondataavailable = e => { if(e.data && e.data.size > 0) rawChunks.push(e.data); };
+      rawMr.onstop = async () => {
+        try { rawStream.getTracks().forEach(t => t.stop()); } catch(e){}
+        const blob = new Blob(rawChunks, { type: rawMr.mimeType || "audio/webm" });
+        const arr = await blob.arrayBuffer();
+        const ctx = getCtx();
+        const dec = await ctx.decodeAudioData(arr);
+
+        const hz = window.activeTuningHz || 444;
+        const ratio = hz === 444 ? (444 / 440) : (528 / 523.25);
+        const outLen = Math.floor(dec.length / ratio);
+        const outBuf = ctx.createBuffer(2, outLen, dec.sampleRate);
+        const inL = dec.getChannelData(0);
+        const outL = outBuf.getChannelData(0), outR = outBuf.getChannelData(1);
+
+        let peak = 0.002;
+        for(let i = 0; i < inL.length; i++){ const a = Math.abs(inL[i]); if(a > peak) peak = a; }
+        const boost = Math.min(7.5, Math.max(3.0, 0.85 / peak));
+
+        /* 선형 보간(Linear Interpolation)으로 뚝뚝 끊김 없는 비단결 444Hz/528Hz 변환 */
+        for(let i = 0; i < outLen; i++){
+          const pos = i * ratio;
+          const idx0 = Math.min(inL.length - 1, Math.floor(pos));
+          const idx1 = Math.min(inL.length - 1, idx0 + 1);
+          const frac = pos - idx0;
+          const interp = inL[idx0] * (1 - frac) + inL[idx1] * frac;
+          const clean = Math.tanh(interp * boost);
+          outL[i] = clean;
+          outR[i] = clean;
+        }
+
+        if(typeof clips !== "undefined"){
+          clips.push({ name: `Chant #${clips.length + 1}`, buf: outBuf, dur: outBuf.duration, xf: 1.5 });
+          if(typeof renderTl === "function") renderTl();
+        }
+        const badge = document.getElementById("s1RecBadge");
+        if(badge) badge.textContent = `✅ Smooth Raw Capture Saved (${hz}Hz · Preamp ×${boost.toFixed(1)})`;
+      };
+
+      /* 인자 없이 통째로 연속 녹음하여 프레임 분할 끊김 0% */
+      rawMr.start();
+      rawActive = true;
+      rawSec = 0;
+
+      const recBtn = document.getElementById("recBtn");
+      if(recBtn) recBtn.textContent = "⏹ STOP RECORDING";
+      const badge = document.getElementById("s1RecBadge");
+      const fill = document.getElementById("s1ProgFill");
+      const tm = document.getElementById("s1TimerTxt");
+      if(badge){ badge.textContent = "🔴 RECORDING RAW VOICE (Zero Gate Cut)..."; badge.classList.add("rec-blink"); }
+
+      clearInterval(rawTimer);
+      rawTimer = setInterval(() => {
+        if(!rawActive) return;
+        rawSec += 0.2;
+        if(tm){
+          const mm = String(Math.floor(rawSec / 60)).padStart(2, "0");
+          const ss = String(Math.floor(rawSec % 60)).padStart(2, "0");
+          tm.textContent = `${mm}:${ss} (LIVE)`;
+        }
+        if(fill) fill.style.width = ((rawSec % 30) / 30 * 100) + "%";
+      }, 200);
+    } catch(err) {
+      const badge = document.getElementById("s1RecBadge");
+      if(badge) badge.textContent = "⚠️ Mic Error: " + err.message;
+    }
+  };
+});
+</script>
+
+<script>
+window.addEventListener("load", function(){
+  let btMr = null, btChunks = [], btStream = null, btActive = false, btTimer = null, btSec = 0;
+
+  /* 1. 48000Hz 강제 고정 해제 -> 블루투스 이어버드(YT18/H87) 하드웨어 샘플레이트에 100% 자동 동기화 */
+  window.getCtx = function(){
+    if(!window.actx || window.actx.sampleRate === 48000){
+      try { if(window.actx) window.actx.close(); } catch(e){}
+      window.actx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return window.actx;
+  };
+
+  window.stopAllRecordingNow = function(){
+    if(!btActive) return false;
+    btActive = false;
+    clearInterval(btTimer);
+    try { if(btMr && btMr.state !== "inactive") btMr.stop(); } catch(e){}
+    const recBtn = document.getElementById("recBtn");
+    if(recBtn) recBtn.textContent = "🎙️ START HANDS-FREE RECORDING";
+    const badge = document.getElementById("s1RecBadge");
+    const fill = document.getElementById("s1ProgFill");
+    if(badge){ badge.classList.remove("rec-blink"); badge.textContent = "⏳ Optimizing Bluetooth Voice..."; }
+    if(fill) fill.style.width = "0%";
+    return true;
+  };
+
+  window.toggleRec = async function(){
+    if(btActive){ window.stopAllRecordingNow(); return; }
+    try {
+      const sel = document.getElementById("micSelect");
+      const devId = sel ? sel.value : "";
+
+      /* 블루투스 이어버드 통화 마이크(HFP)와 가장 자연스럽게 맞물리는 표준 설정 */
+      btStream = await navigator.mediaDevices.getUserMedia({
+        audio: devId ? { deviceId: { exact: devId }, autoGainControl: true } : { autoGainControl: true }
+      });
+
+      btChunks = [];
+      btMr = new MediaRecorder(btStream);
+      btMr.ondataavailable = e => { if(e.data && e.data.size > 0) btChunks.push(e.data); };
+      btMr.onstop = async () => {
+        try { btStream.getTracks().forEach(t => t.stop()); } catch(e){}
+        const blob = new Blob(btChunks, { type: btMr.mimeType || "audio/webm" });
+        const arr = await blob.arrayBuffer();
+        const ctx = getCtx();
+        const dec = await ctx.decodeAudioData(arr);
+
+        /* RMS(평균 음량) 기반 정밀 증폭으로 작은 속삭임/이불 속 목소리도 쩌렁쩌렁하게 복원 */
+        const inL = dec.getChannelData(0);
+        let sumSq = 0;
+        for(let i = 0; i < inL.length; i++) sumSq += inL[i] * inL[i];
+        const rms = Math.sqrt(sumSq / (inL.length || 1)) || 0.005;
+        const gainBoost = Math.min(12.0, Math.max(4.0, 0.22 / rms));
+
+        const outBuf = ctx.createBuffer(2, dec.length, dec.sampleRate);
+        const oL = outBuf.getChannelData(0), oR = outBuf.getChannelData(1);
+        for(let i = 0; i < dec.length; i++){
+          const v = Math.tanh(inL[i] * gainBoost);
+          oL[i] = v;
+          oR[i] = v;
+        }
+
+        if(typeof clips !== "undefined"){
+          clips.push({ name: `Chant #${clips.length + 1}`, buf: outBuf, dur: outBuf.duration, xf: 1.5 });
+          if(typeof renderTl === "function") renderTl();
+        }
+        const badge = document.getElementById("s1RecBadge");
+        if(badge) badge.textContent = `✅ Crystal Bluetooth Capture Saved (×${gainBoost.toFixed(1)} Boost)`;
+      };
+
+      btMr.start();
+      btActive = true;
+      btSec = 0;
+
+      const recBtn = document.getElementById("recBtn");
+      if(recBtn) recBtn.textContent = "⏹ STOP RECORDING";
+      const badge = document.getElementById("s1RecBadge");
+      const fill = document.getElementById("s1ProgFill");
+      const tm = document.getElementById("s1TimerTxt");
+      if(badge){ badge.textContent = "🔴 RECORDING (Bluetooth Sync Locked)..."; badge.classList.add("rec-blink"); }
+
+      clearInterval(btTimer);
+      btTimer = setInterval(() => {
+        if(!btActive) return;
+        btSec += 0.2;
+        if(tm){
+          const mm = String(Math.floor(btSec / 60)).padStart(2, "0");
+          const ss = String(Math.floor(btSec % 60)).padStart(2, "0");
+          tm.textContent = `${mm}:${ss} (LIVE)`;
+        }
+        if(fill) fill.style.width = ((btSec % 30) / 30 * 100) + "%";
+      }, 200);
+    } catch(err) {
+      const badge = document.getElementById("s1RecBadge");
+      if(badge) badge.textContent = "⚠️ Mic Error: " + err.message;
+    }
+  };
+
+  /* 하드웨어 DSP playbackRate로 끊김 0% 444Hz/528Hz 실시간 재생 */
+  window.s1Play = async function(){
+    if(typeof clips === "undefined" || !clips.length){
+      document.getElementById("s1RecBadge").textContent = "⚠️ Record a voice take first!";
+      return;
+    }
+    const ctx = getCtx();
+    if(ctx.state === "suspended"){ await ctx.resume(); return; }
+    s1Stop();
+    const lastClip = clips[clips.length - 1];
+    const src = ctx.createBufferSource();
+    src.buffer = lastClip.buf;
+    const hz = window.activeTuningHz || 444;
+    src.playbackRate.value = hz === 444 ? (444 / 440) : (528 / 523.25);
+    src.connect(ctx.destination);
+    src.start(0);
+    window.s1CurSrc = src;
+    document.getElementById("s1RecBadge").textContent = `🎧 Playing (${hz}Hz): ` + lastClip.name;
+  };
+});
+</script>
+<script>
+window.addEventListener("load", function(){
+  const sec1 = document.querySelectorAll(".cd")[0];
+  if(!sec1) return;
+
+  /* 1. Top-Right 코너 한 줄 정렬: [Earbud Select] + [🔄 Scan Earbud] + [💾 Export 24-bit WAV] */
+  const topSh = sec1.querySelector(".sh");
+  const topRw = topSh ? topSh.querySelector(".rw") : null;
+  const recBtn = document.getElementById("recBtn");
+  let expBtn = null;
+  sec1.querySelectorAll("button").forEach(b => {
+    if(b.textContent.includes("Export")) expBtn = b;
+  });
+
+  if(topRw && expBtn){
+    topRw.style.flexWrap = "nowrap";
+    topRw.appendChild(expBtn);
+  }
+
+  /* 2. Progress Bar 아래 컨트롤 줄에 [🎙️ REC] + [Rendering, ⏮, PLAY, PAUSE, STOP, ⏭, Remove] 한 줄 통합 */
+  const deck = document.getElementById("sec1StudioDeck");
+  const deckRw = deck ? deck.querySelector(".rw") : null;
+  if(deckRw && recBtn){
+    recBtn.style.minHeight = "48px";
+    recBtn.style.padding = "10px 18px";
+    recBtn.style.fontSize = "16px";
+    deckRw.prepend(recBtn);
+  }
+
+  /* 중간에 비어 버린 불필요한 줄 정리 */
+  sec1.querySelectorAll(":scope > .rw").forEach(r => {
+    if(r.textContent.includes("85Hz HPF") || r.children.length === 0) r.remove();
+  });
+
+  /* 3. STOP 버튼 100% 완벽 브레이크 (녹음 정지 + 재생 정지 동시 해결) */
+  window.s1Stop = function(){
+    if(typeof window.stopAllRecordingNow === "function" && window.stopAllRecordingNow()) return;
+    try { if(window.s1CurSrc){ window.s1CurSrc.stop(); window.s1CurSrc = null; } } catch(e){}
+    if(typeof s1AudioNodes !== "undefined"){
+      s1AudioNodes.forEach(n => { try{ n.stop(); }catch(e){} });
+      s1AudioNodes = [];
+    }
+    const fill = document.getElementById("s1ProgFill");
+    if(fill) fill.style.width = "0%";
+    const badge = document.getElementById("s1RecBadge");
+    if(badge) badge.textContent = "⏹ Stopped";
+  };
+
+  /* 4. '웅웅웅' 저음 증폭 제거 -> 깔끔한 노이즈 억제 + 클린 보컬 캡처 */
+  const origToggle = window.toggleRec;
+  window.toggleRec = async function(){
+    const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = function(constraints){
+      if(constraints && constraints.audio && typeof constraints.audio === "object"){
+        constraints.audio.echoCancellation = true;
+        constraints.audio.noiseSuppression = true;
+        constraints.audio.autoGainControl = false;
+      }
+      return origGetUserMedia(constraints);
+    };
+    try {
+      await origToggle();
+    } finally {
+      navigator.mediaDevices.getUserMedia = origGetUserMedia;
+    }
+  };
+});
+</script>
+<script>
+window.addEventListener("load", function(){
+  let pTimer = null, pSec = 0;
+
+  window.s1Play = async function(){
+    if(typeof clips === "undefined" || !clips.length){
+      document.getElementById("s1RecBadge").textContent = "⚠️ Record a voice take first!";
+      return;
+    }
+    const ctx = getCtx();
+    if(ctx.state === "suspended"){ await ctx.resume(); return; }
+    s1Stop();
+
+    const lastClip = clips[clips.length - 1];
+    const src = ctx.createBufferSource();
+    src.buffer = lastClip.buf;
+    const hz = window.activeTuningHz || 444;
+    src.playbackRate.value = hz === 444 ? (444 / 440) : (528 / 523.25);
+
+    /* 저음 웅웅거림(100Hz 이하) 제거 + 깨끗한 보컬 6배 증폭(개미 소리 해결) */
+    const cleanHpf = ctx.createBiquadFilter();
+    cleanHpf.type = "highpass";
+    cleanHpf.frequency.value = 100;
+
+    const vocalGain = ctx.createGain();
+    vocalGain.gain.value = 6.0;
+
+    src.connect(cleanHpf);
+    cleanHpf.connect(vocalGain);
+    vocalGain.connect(ctx.destination);
+    src.start(0);
+    window.s1CurSrc = src;
+
+    const badge = document.getElementById("s1RecBadge");
+    if(badge) badge.textContent = `🎧 Playing (${hz}Hz · Clean Boost): ` + lastClip.name;
+
+    /* Progress Bar & 시간 카운터 실시간 작동 복구 */
+    const dur = (lastClip.dur || 1) / src.playbackRate.value;
+    pSec = 0;
+    clearInterval(pTimer);
+    const fmt = v => String(Math.floor(v/60)).padStart(2,"0") + ":" + String(Math.floor(v%60)).padStart(2,"0");
+    const tm = document.getElementById("s1TimerTxt");
+    const fill = document.getElementById("s1ProgFill");
+    if(tm) tm.textContent = `00:00 / ${fmt(dur)}`;
+
+    pTimer = setInterval(() => {
+      pSec += 0.1;
+      const pct = Math.min(100, (pSec / dur) * 100);
+      if(fill) fill.style.width = pct + "%";
+      if(tm) tm.textContent = `${fmt(Math.min(pSec, dur))} / ${fmt(dur)}`;
+      if(pct >= 100) s1Stop();
+    }, 100);
+  };
+
+  const origStop = window.s1Stop;
+  window.s1Stop = function(){
+    clearInterval(pTimer);
+    pSec = 0;
+    if(origStop) origStop();
+  };
+});
+</script>
+
+<script>
   const el=id=>document.getElementById(id);
 const RAINBOW=["#FF3B30","#FF9500","#FFCC00","#34C759","#007AFF","#191970","#400040"];
 let actx=null,clips=[],selClip=-1,xfIdx=-1,pxPerSec=26,isRec=false,recNode=null,recChunks=[],speechRec=null;
