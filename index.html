@@ -1106,6 +1106,292 @@ header h1{font-family:'Orbitron',sans-serif !important;letter-spacing:2.4px !imp
 <style>header .rw{flex-direction:row !important;align-items:center !important;gap:8px !important;top:14px !important}</style>
 
 <style>header .rw{top:28px !important}</style>
+  
+  <style>#tlBox .clip{min-width:0 !important;padding:8px 4px !important;overflow:hidden !important}</style>
+<script>
+window.addEventListener("load",function(){
+  window.pxPerSec=window.pxPerSec||26;
+  window.zoomTl=function(f){window.pxPerSec=Math.max(0.05,Math.min(200,window.pxPerSec*f));if(typeof renderTl==="function")renderTl();};
+  const origR=window.renderTl;
+  window.renderTl=function(){if(origR)origR();document.querySelectorAll("#tlBox .clip").forEach((d,i)=>{if(typeof clips!=="undefined"&&clips[i])d.style.setProperty("width",Math.max(4,clips[i].dur*window.pxPerSec)+"px","important");});};
+});
+</script>
+  <style>#tlBox .clip{overflow:visible !important}#tlBox .clip .xf-sq{z-index:25 !important}</style>
+  
+  <style>#vecMidAxis{display:none !important}</style>
+<script>
+window.addEventListener("load",function(){
+  if(typeof window.drawCurve==="function"){
+    window.drawCurve=function(){
+      const c=document.getElementById("vecCanvas");if(!c)return;
+      const W=c.width,H=c.height,g=c.getContext("2d");g.clearRect(0,0,W,H);
+      g.strokeStyle="rgba(0,229,214,0.16)";g.lineWidth=1;g.setLineDash([]);
+      for(let r=0;r<=6;r++){const y=(H/6)*r;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+      const z=typeof vecZoom!=="undefined"?vecZoom:1;
+      for(let t=0;t<=20*z;t++){const tx=(W/(20*z))*t;g.beginPath();g.moveTo(tx,0);g.lineTo(tx,14);g.stroke();}
+      g.strokeStyle="rgba(0,229,214,0.5)";g.lineWidth=2;g.beginPath();g.moveTo(W*0.5,0);g.lineTo(W*0.5,H);g.stroke();
+      if(typeof pillarsOn!=="undefined"&&pillarsOn){const lx=Math.min(pLeft,pRight)*W,rx=Math.max(pLeft,pRight)*W;g.fillStyle="rgba(203,0,250,0.18)";g.fillRect(lx,0,rx-lx,H);[pLeft,pRight].forEach((px,i)=>{const x=px*W;g.strokeStyle="#CB00FA";g.lineWidth=3;g.setLineDash([6,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.setLineDash([]);g.fillStyle="#CB00FA";g.fillRect(x-12,0,24,20);g.fillStyle="#FFF";g.font="bold 12px sans-serif";g.fillText(i===0?"L":"R",x-4,14);});}
+      if(typeof pts!=="undefined"){pts.sort((a,b)=>a.x-b.x);g.strokeStyle="#00E5D6";g.lineWidth=4;g.shadowColor="#00E5D6";g.shadowBlur=12;g.beginPath();pts.forEach((p,i)=>{const px=p.x*W,py=(1-p.y/0.6)*H;if(i===0)g.moveTo(px,py);else if(p.smooth||pts[i-1].smooth){const prev=pts[i-1],mx=((prev.x+p.x)/2)*W;g.bezierCurveTo(mx,(1-prev.y/0.6)*H,mx,py,px,py);}else g.lineTo(px,py);});g.stroke();g.shadowBlur=0;pts.forEach((p,i)=>{const px=p.x*W,py=(1-p.y/0.6)*H;g.fillStyle=i===selPt?"#AE7394":"#00E5D6";g.strokeStyle="#FFF";g.lineWidth=2.5;g.beginPath();g.arc(px,py,i===selPt?10:8,0,Math.PI*2);g.fill();g.stroke();});}
+      const phX=(typeof revPlayX!=="undefined"?revPlayX:0.15)*W;g.strokeStyle="#FFF";g.lineWidth=3;g.shadowColor="#00E5D6";g.shadowBlur=10;g.beginPath();g.moveTo(phX,0);g.lineTo(phX,H);g.stroke();g.shadowBlur=0;g.fillStyle="#00E5D6";g.beginPath();g.moveTo(phX-9,0);g.lineTo(phX+9,0);g.lineTo(phX,14);g.closePath();g.fill();
+    };window.drawCurve();
+  }
+});
+</script>
+  <script>
+window.addEventListener("load",function(){
+  let pcmOn=false,pcmStr=null,pcmNd=null,pcmMut=null,pcmBufs=[],pcmTmr=null,pcmSec=0;
+  window.stopAllRecordingNow=function(){
+    if(!pcmOn)return false;pcmOn=false;clearInterval(pcmTmr);
+    try{if(pcmNd)pcmNd.disconnect();}catch(e){}try{if(pcmMut)pcmMut.disconnect();}catch(e){}try{if(pcmStr)pcmStr.getTracks().forEach(t=>t.stop());}catch(e){}
+    const rb=document.getElementById("recBtn");if(rb)rb.textContent="🎙️ START HANDS-FREE RECORDING";
+    const fl=document.getElementById("s1ProgFill");if(fl)fl.style.width="0%";
+    const ctx=getCtx(),len=pcmBufs.reduce((a,b)=>a+b.length,0);
+    if(len>0&&typeof clips!=="undefined"){
+      const out=ctx.createBuffer(2,len,ctx.sampleRate),oL=out.getChannelData(0),oR=out.getChannelData(1);
+      let off=0,sq=0;pcmBufs.forEach(c=>{for(let i=0;i<c.length;i++)sq+=c[i]*c[i];});
+      const rms=Math.sqrt(sq/len)||0.01,g=Math.min(4.2,Math.max(1.6,0.16/rms));
+      pcmBufs.forEach(c=>{for(let i=0;i<c.length;i++){const v=Math.tanh(c[i]*g);oL[off]=v;oR[off]=v;off++;}});
+      clips.push({name:`Chant #${clips.length+1}`,buf:out,dur:out.duration,xf:1.5});
+      if(typeof renderTl==="function")renderTl();
+    }
+    const bd=document.getElementById("s1RecBadge");if(bd){bd.classList.remove("rec-blink");bd.textContent="✅ Pure Linear PCM Saved (Zero Metallic Artifacts)";}
+    return true;
+  };
+  window.toggleRec=async function(){
+    if(pcmOn){window.stopAllRecordingNow();return;}
+    try{
+      const ctx=getCtx();await ctx.resume();const sel=document.getElementById("micSelect"),did=sel?sel.value:"";
+      pcmStr=await navigator.mediaDevices.getUserMedia({audio:{deviceId:did?{exact:did}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const src=ctx.createMediaStreamSource(pcmStr),pr=ctx.createScriptProcessor(8192,1,1),mt=ctx.createGain();
+      mt.gain.value=0;pcmBufs=[];pr.onaudioprocess=e=>{if(pcmOn)pcmBufs.push(new Float32Array(e.inputBuffer.getChannelData(0)));};
+      src.connect(pr);pr.connect(mt);mt.connect(ctx.destination);pcmNd=pr;pcmMut=mt;pcmOn=true;pcmSec=0;
+      const rb=document.getElementById("recBtn");if(rb)rb.textContent="⏹ STOP RECORDING";
+      const bd=document.getElementById("s1RecBadge"),fl=document.getElementById("s1ProgFill"),tm=document.getElementById("s1TimerTxt");
+      if(bd){bd.textContent="🔴 RECORDING PURE LINEAR PCM (Natural Vibrato Protected)...";bd.classList.add("rec-blink");}
+      clearInterval(pcmTmr);pcmTmr=setInterval(()=>{if(!pcmOn)return;pcmSec+=0.2;if(tm)tm.textContent=`${String(Math.floor(pcmSec/60)).padStart(2,"0")}:${String(Math.floor(pcmSec%60)).padStart(2,"0")} (LIVE)`;if(fl)fl.style.width=((pcmSec%30)/30*100)+"%";},200);
+    }catch(e){const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent="⚠️ Mic Error: "+e.message;}
+  };
+  window.s1Play=async function(){
+    if(typeof clips==="undefined"||!clips.length){const b=document.getElementById("s1RecBadge");if(b)b.textContent="⚠️ Record a voice take first!";return;}
+    const ctx=getCtx();if(ctx.state==="suspended"){await ctx.resume();return;}if(typeof s1Stop==="function")s1Stop();
+    const lc=clips[clips.length-1],src=ctx.createBufferSource();src.buffer=lc.buf;
+    const hz=window.activeTuningHz||444,shift=window.solfeggioEnabled!==false;
+    src.playbackRate.value=shift?(444/440):1.0;
+    const hpf=ctx.createBiquadFilter();hpf.type="highpass";hpf.frequency.value=100;
+    const eq=ctx.createBiquadFilter();eq.type="peaking";eq.frequency.value=3200;eq.Q.value=1.1;eq.gain.value=5.5;
+    const gn=ctx.createGain();gn.gain.value=3.0;
+    src.connect(hpf);hpf.connect(eq);eq.connect(gn);gn.connect(ctx.destination);src.start(0);window.s1CurSrc=src;
+    if(shift&&hz===528){const o=ctx.createOscillator(),og=ctx.createGain();o.type="sine";o.frequency.value=528;og.gain.value=0.035;o.connect(og);og.connect(ctx.destination);o.start(0);window.s1HarmonicOsc=o;}
+    const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent=`🎧 Playing (${shift?hz+"Hz Solfeggio Shift":"Original — Stay As Is"}): `+lc.name;
+  };
+});
+</script>
+<style>.s1-pbar{height:72px !important;border-width:5px !important}</style>
+<script>
+window.addEventListener("load",function(){
+  let pInt=null,pCur=0;
+  const origStop=window.s1Stop;
+  window.s1Stop=function(){clearInterval(pInt);pCur=0;if(origStop)origStop();};
+  window.s1Play=async function(){
+    if(typeof clips==="undefined"||!clips.length){const b=document.getElementById("s1RecBadge");if(b)b.textContent="⚠️ Record a voice take first!";return;}
+    const ctx=getCtx();if(ctx.state==="suspended"){await ctx.resume();return;}
+    window.s1Stop();
+    const lc=clips[clips.length-1],src=ctx.createBufferSource();src.buffer=lc.buf;
+    const hz=window.activeTuningHz||444,shift=window.solfeggioEnabled!==false;
+    src.playbackRate.value=shift?(444/440):1.0;
+
+    /* K-아이돌 3단 백엔드 체인: Air Band 숨소리 부스트 + Soft-Knee 다이나믹 컴프레서 + 볼륨 50 최적화 게인 */
+    const hpf=ctx.createBiquadFilter();hpf.type="highpass";hpf.frequency.value=95;
+    const pres=ctx.createBiquadFilter();pres.type="peaking";pres.frequency.value=3200;pres.Q.value=1.1;pres.gain.value=5.5;
+    const air=ctx.createBiquadFilter();air.type="highshelf";air.frequency.value=8500;air.gain.value=7.0;
+    const pre=ctx.createGain();pre.gain.value=4.5;
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-42;comp.knee.value=30;comp.ratio.value=6;comp.attack.value=0.004;comp.release.value=0.16;
+    const outG=ctx.createGain();outG.gain.value=3.2;
+    const lim=ctx.createDynamicsCompressor();lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.001;lim.release.value=0.05;
+
+    src.connect(hpf);hpf.connect(pres);pres.connect(air);air.connect(pre);pre.connect(comp);comp.connect(outG);outG.connect(lim);lim.connect(ctx.destination);
+    src.start(0);window.s1CurSrc=src;
+
+    if(shift&&hz===528){const o=ctx.createOscillator(),og=ctx.createGain();o.type="sine";o.frequency.value=528;og.gain.value=0.035;o.connect(og);og.connect(ctx.destination);o.start(0);window.s1HarmonicOsc=o;}
+    const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent=`🎧 Playing (${shift?hz+"Hz Solfeggio Shift":"Original — Stay As Is"}): `+lc.name;
+
+    /* 실시간 Progress Bar 전진 & 00:00 / 00:00 타이머 작동 */
+    const dur=(lc.dur||1)/src.playbackRate.value,tm=document.getElementById("s1TimerTxt"),fl=document.getElementById("s1ProgFill");
+    const fmt=v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(Math.floor(v%60)).padStart(2,"0");
+    pCur=0;if(tm)tm.textContent=`00:00 / ${fmt(dur)}`;
+    pInt=setInterval(()=>{pCur+=0.1;const pct=Math.min(100,(pCur/dur)*100);if(fl)fl.style.width=pct+"%";if(tm)tm.textContent=`${fmt(Math.min(pCur,dur))} / ${fmt(dur)}`;if(pct>=100)window.s1Stop();},100);
+  };
+});
+</script>
+<style>
+.s1-pbar{border-color:#cb00fa !important;box-shadow:0 0 18px rgba(203,0,250,.9),inset 0 0 10px rgba(203,0,250,.6) !important;margin-bottom:15px !important}
+.s1-pfill{background:repeating-linear-gradient(45deg,#21C8D1,#21C8D1 14px,#5eeef5 14px,#5eeef5 28px) !important;background-size:80px 100% !important;box-shadow:0 0 18px #21C8D1 !important}
+#sec1StudioDeck{padding-bottom:20px !important}
+#sec1StudioDeck .rw{margin-top:15px !important}
+</style>
+<script>
+window.addEventListener("load",function(){
+  let pInt=null,pCur=0;
+  const origStop=window.s1Stop;
+  window.s1Stop=function(){clearInterval(pInt);pCur=0;if(origStop)origStop();};
+  window.s1Play=async function(){
+    if(typeof clips==="undefined"||!clips.length){const b=document.getElementById("s1RecBadge");if(b)b.textContent="⚠️ Record a voice take first!";return;}
+    const ctx=getCtx();if(ctx.state==="suspended"){await ctx.resume();return;}
+    window.s1Stop();
+    const lc=clips[clips.length-1],src=ctx.createBufferSource();src.buffer=lc.buf;
+    const hz=window.activeTuningHz||444,shift=window.solfeggioEnabled!==false;
+    src.playbackRate.value=shift?(444/440):1.0;
+
+    /* '찍찍' 고음 파열음 0% 제거 + 숨소리는 부드럽게 살리는 Silky Vocal Chain */
+    const hpf=ctx.createBiquadFilter();hpf.type="highpass";hpf.frequency.value=105;
+    const lpf=ctx.createBiquadFilter();lpf.type="lowpass";lpf.frequency.value=11000;
+    const pres=ctx.createBiquadFilter();pres.type="peaking";pres.frequency.value=3000;pres.Q.value=1.0;pres.gain.value=3.5;
+    const air=ctx.createBiquadFilter();air.type="highshelf";air.frequency.value=8000;air.gain.value=3.2;
+    const pre=ctx.createGain();pre.gain.value=2.1;
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-36;comp.knee.value=28;comp.ratio.value=4.5;comp.attack.value=0.008;comp.release.value=0.18;
+    const outG=ctx.createGain();outG.gain.value=2.6;
+    const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2.0;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=0.002;lim.release.value=0.08;
+
+    src.connect(hpf);hpf.connect(lpf);lpf.connect(pres);pres.connect(air);air.connect(pre);pre.connect(comp);comp.connect(outG);outG.connect(lim);lim.connect(ctx.destination);
+    src.start(0);window.s1CurSrc=src;
+
+    if(shift&&hz===528){const o=ctx.createOscillator(),og=ctx.createGain();o.type="sine";o.frequency.value=528;og.gain.value=0.032;o.connect(og);og.connect(ctx.destination);o.start(0);window.s1HarmonicOsc=o;}
+    const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent=`🎧 Playing (${shift?hz+"Hz Silky Vocal":"Original — Stay As Is"}): `+lc.name;
+
+    const dur=(lc.dur||1)/src.playbackRate.value,tm=document.getElementById("s1TimerTxt"),fl=document.getElementById("s1ProgFill");
+    const fmt=v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(Math.floor(v%60)).padStart(2,"0");
+    pCur=0;if(tm)tm.textContent=`00:00 / ${fmt(dur)}`;
+    pInt=setInterval(()=>{pCur+=0.1;const pct=Math.min(100,(pCur/dur)*100);if(fl)fl.style.width=pct+"%";if(tm)tm.textContent=`${fmt(Math.min(pCur,dur))} / ${fmt(dur)}`;if(pct>=100)window.s1Stop();},100);
+  };
+});
+</script>
+<script>
+window.addEventListener("load",function(){
+  /* 1. 녹음 시 Math.tanh 왜곡('지지직' 원인) 완전 제거 -> 100% 순수 무왜곡 원본 저장 */
+  let cOn=false,cStr=null,cNd=null,cMut=null,cBufs=[],cTmr=null,cSec=0;
+  window.stopAllRecordingNow=function(){
+    if(!cOn)return false;cOn=false;clearInterval(cTmr);
+    try{if(cNd)cNd.disconnect();}catch(e){}try{if(cMut)cMut.disconnect();}catch(e){}try{if(cStr)cStr.getTracks().forEach(t=>t.stop());}catch(e){}
+    const rb=document.getElementById("recBtn");if(rb)rb.textContent="🎙️ START HANDS-FREE RECORDING";
+    const fl=document.getElementById("s1ProgFill");if(fl)fl.style.width="0%";
+    const ctx=getCtx(),len=cBufs.reduce((a,b)=>a+b.length,0);
+    if(len>0&&typeof clips!=="undefined"){
+      const out=ctx.createBuffer(2,len,ctx.sampleRate),oL=out.getChannelData(0),oR=out.getChannelData(1);
+      let off=0,pk=0.001;cBufs.forEach(c=>{for(let i=0;i<c.length;i++){const a=Math.abs(c[i]);if(a>pk)pk=a;}});
+      /* 파형을 구부리지 않는 순수 선형 노멀라이즈(0.82 피크) -> 전기 지지직 0% */
+      const norm=Math.min(4.0,0.82/pk);
+      cBufs.forEach(c=>{for(let i=0;i<c.length;i++){const v=c[i]*norm;oL[off]=v;oR[off]=v;off++;}});
+      clips.push({name:`Chant #${clips.length+1}`,buf:out,dur:out.duration,xf:1.5});
+      if(typeof renderTl==="function")renderTl();
+    }
+    const bd=document.getElementById("s1RecBadge");if(bd){bd.classList.remove("rec-blink");bd.textContent="✅ Pure Linear Audio Saved (Zero Electric Static)";}
+    return true;
+  };
+  window.toggleRec=async function(){
+    if(cOn){window.stopAllRecordingNow();return;}
+    try{
+      const ctx=getCtx();await ctx.resume();const sel=document.getElementById("micSelect"),did=sel?sel.value:"";
+      cStr=await navigator.mediaDevices.getUserMedia({audio:{deviceId:did?{exact:did}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const src=ctx.createMediaStreamSource(cStr),pr=ctx.createScriptProcessor(8192,1,1),mt=ctx.createGain();
+      mt.gain.value=0;cBufs=[];pr.onaudioprocess=e=>{if(cOn)cBufs.push(new Float32Array(e.inputBuffer.getChannelData(0)));};
+      src.connect(pr);pr.connect(mt);mt.connect(ctx.destination);cNd=pr;cMut=mt;cOn=true;cSec=0;
+      const rb=document.getElementById("recBtn");if(rb)rb.textContent="⏹ STOP RECORDING";
+      const bd=document.getElementById("s1RecBadge"),fl=document.getElementById("s1ProgFill"),tm=document.getElementById("s1TimerTxt");
+      if(bd){bd.textContent="🔴 RECORDING PURE LINEAR PCM...";bd.classList.add("rec-blink");}
+      clearInterval(cTmr);cTmr=setInterval(()=>{if(!cOn)return;cSec+=0.2;if(tm)tm.textContent=`${String(Math.floor(cSec/60)).padStart(2,"0")}:${String(Math.floor(cSec%60)).padStart(2,"0")} (LIVE)`;if(fl)fl.style.width=((cSec%30)/30*100)+"%";},200);
+    }catch(e){const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent="⚠️ Mic Error: "+e.message;}
+  };
+
+  /* 2. 재생 시 중첩 과증폭 제거 -> 맑고 투명한 단일 게인 재생 */
+  let pInt=null,pCur=0;
+  const origStop=window.s1Stop;
+  window.s1Stop=function(){clearInterval(pInt);pCur=0;if(origStop)origStop();};
+  window.s1Play=async function(){
+    if(typeof clips==="undefined"||!clips.length){const b=document.getElementById("s1RecBadge");if(b)b.textContent="⚠️ Record a voice take first!";return;}
+    const ctx=getCtx();if(ctx.state==="suspended"){await ctx.resume();return;}
+    window.s1Stop();
+    const lc=clips[clips.length-1],src=ctx.createBufferSource();src.buffer=lc.buf;
+    const hz=window.activeTuningHz||444,shift=window.solfeggioEnabled!==false;
+    src.playbackRate.value=shift?(444/440):1.0;
+
+    const hpf=ctx.createBiquadFilter();hpf.type="highpass";hpf.frequency.value=95;
+    const lpf=ctx.createBiquadFilter();lpf.type="lowpass";lpf.frequency.value=7500;
+    const cleanOut=ctx.createGain();cleanOut.gain.value=1.45;
+
+    src.connect(hpf);hpf.connect(lpf);lpf.connect(cleanOut);cleanOut.connect(ctx.destination);
+    src.start(0);window.s1CurSrc=src;
+
+    if(shift&&hz===528){const o=ctx.createOscillator(),og=ctx.createGain();o.type="sine";o.frequency.value=528;og.gain.value=0.03;o.connect(og);og.connect(ctx.destination);o.start(0);window.s1HarmonicOsc=o;}
+    const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent=`🎧 Playing (${shift?hz+"Hz Crystal Clean":"Original — Stay As Is"}): `+lc.name;
+
+    const dur=(lc.dur||1)/src.playbackRate.value,tm=document.getElementById("s1TimerTxt"),fl=document.getElementById("s1ProgFill");
+    const fmt=v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(Math.floor(v%60)).padStart(2,"0");
+    pCur=0;if(tm)tm.textContent=`00:00 / ${fmt(dur)}`;
+    pInt=setInterval(()=>{pCur+=0.1;const pct=Math.min(100,(pCur/dur)*100);if(fl)fl.style.width=pct+"%";if(tm)tm.textContent=`${fmt(Math.min(pCur,dur))} / ${fmt(dur)}`;if(pct>=100)window.s1Stop();},100);
+  };
+});
+</script>
+
+<script>
+window.addEventListener("load",function(){
+  let wOn=false,wStr=null,wNode=null,wBufs=[],wTmr=null,wSec=0,wLoaded=false;
+  const workletCode=`class CleanPcmProcessor extends AudioWorkletProcessor{process(inputs){const ch=inputs[0]&&inputs[0][0];if(ch)this.port.postMessage(new Float32Array(ch));return true;}}registerProcessor('clean-pcm-proc',CleanPcmProcessor);`;
+
+  window.stopAllRecordingNow=function(){
+    if(!wOn)return false;wOn=false;clearInterval(wTmr);
+    try{if(wNode){wNode.port.onmessage=null;wNode.disconnect();}}catch(e){}
+    try{if(wStr)wStr.getTracks().forEach(t=>t.stop());}catch(e){}
+    const rb=document.getElementById("recBtn");if(rb)rb.textContent="🎙️ START HANDS-FREE RECORDING";
+    const fl=document.getElementById("s1ProgFill");if(fl)fl.style.width="0%";
+
+    const ctx=getCtx(),len=wBufs.reduce((a,b)=>a+b.length,0);
+    if(len>0&&typeof clips!=="undefined"){
+      const out=ctx.createBuffer(2,len,ctx.sampleRate),oL=out.getChannelData(0),oR=out.getChannelData(1);
+      /* 순간 터치 피크에 속지 않는 정렬 에너지 기반 자동 볼륨 산출 */
+      const step=Math.max(1,Math.floor(len/4000)),samples=[];
+      let off=0;
+      wBufs.forEach(c=>{for(let i=0;i<c.length;i++){if(off%step===0)samples.push(Math.abs(c[i]));off++;}});
+      samples.sort((a,b)=>a-b);
+      const refLvl=samples[Math.floor(samples.length*0.92)]||0.02;
+      const gain=Math.min(7.5,Math.max(2.8,0.48/refLvl));
+
+      off=0;
+      wBufs.forEach(c=>{for(let i=0;i<c.length;i++){const v=Math.max(-0.95,Math.min(0.95,c[i]*gain));oL[off]=v;oR[off]=v;off++;}});
+      clips.push({name:`Chant #${clips.length+1}`,buf:out,dur:out.duration,xf:1.5});
+      if(typeof renderTl==="function")renderTl();
+    }
+    const bd=document.getElementById("s1RecBadge");
+    if(bd){bd.classList.remove("rec-blink");bd.textContent="✅ AudioWorklet Zero-Tick Master Saved";}
+    return true;
+  };
+
+  window.toggleRec=async function(){
+    if(wOn){window.stopAllRecordingNow();return;}
+    try{
+      const ctx=getCtx();await ctx.resume();
+      if(!wLoaded){
+        const blob=new Blob([workletCode],{type:"application/javascript"});
+        await ctx.audioWorklet.addModule(URL.createObjectURL(blob));
+        wLoaded=true;
+      }
+      const sel=document.getElementById("micSelect"),did=sel?sel.value:"";
+      wStr=await navigator.mediaDevices.getUserMedia({audio:{deviceId:did?{exact:did}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const src=ctx.createMediaStreamSource(wStr);
+      const node=new AudioWorkletNode(ctx,"clean-pcm-proc");
+      wBufs=[];
+      node.port.onmessage=e=>{if(wOn)wBufs.push(e.data);};
+      src.connect(node);
+      wNode=node;wOn=true;wSec=0;
+
+      const rb=document.getElementById("recBtn");if(rb)rb.textContent="⏹ STOP RECORDING";
+      const bd=document.getElementById("s1RecBadge"),fl=document.getElementById("s1ProgFill"),tm=document.getElementById("s1TimerTxt");
+      if(bd){bd.textContent="🔴 RECORDING (Dedicated AudioWorklet Thread)...";bd.classList.add("rec-blink");}
+      clearInterval(wTmr);
+      wTmr=setInterval(()=>{if(!wOn)return;wSec+=0.2;if(tm)tm.textContent=`${String(Math.floor(wSec/60)).padStart(2,"0")}:${String(Math.floor(wSec%60)).padStart(2,"0")} (LIVE)`;if(fl)fl.style.width=((wSec%30)/30*100)+"%";},200);
+    }catch(e){const bd=document.getElementById("s1RecBadge");if(bd)bd.textContent="⚠️ Mic Error: "+e.message;}
+  };
+});
+</script>
 
 <script>
   const el=id=>document.getElementById(id);
@@ -1345,4 +1631,5 @@ if(cv){cv.height=276;drawCurve();}window.addEventListener("keydown",e=>{if(!["IN
   renderTl();
 })();
 </script>
+
 
